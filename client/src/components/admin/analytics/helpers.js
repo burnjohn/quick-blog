@@ -1,3 +1,5 @@
+import Moment from 'moment'
+
 // Pure helpers for the analytics page. Months are 'YYYY-MM' strings in UTC.
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -64,6 +66,21 @@ const ACTION_PHRASES = {
   'comment.create': 'commented on'
 }
 
-export const ACTION_OPTIONS = Object.keys(ACTION_PHRASES)
-
 export const actionPhrase = (action) => ACTION_PHRASES[action] || action
+
+// Options for the feed's action filter (server action ids -> readable labels).
+export const ACTION_FILTERS = [
+  { value: 'login', label: 'Logins' },
+  { value: 'blog.create', label: 'Stories created' },
+  { value: 'blog.publish', label: 'Stories published' },
+  { value: 'blog.unpublish', label: 'Stories unpublished' },
+  { value: 'blog.delete', label: 'Stories deleted' },
+  { value: 'comment.approve', label: 'Comments approved' },
+  { value: 'comment.unapprove', label: 'Comments unapproved' },
+  { value: 'comment.delete', label: 'Comments deleted' },
+  { value: 'comment.create', label: 'Reader comments' }
+]
+
+export const READER_ACTOR = 'reader'
+
+export const formatEventTime = (iso) => Moment(iso).format('D MMM YYYY · HH:mm')

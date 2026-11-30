@@ -11,5 +11,3 @@ export { default as CountUp } from './shared/CountUp'
 export { default as SegmentedControl } from './shared/SegmentedControl'
 export { default as EmptyState } from './shared/EmptyState'
 export { default as CoverUpload } from './blog/CoverUpload'
-
-export { ViewsByDayChart, CategoryViewsChart, ForecastSparkline } from './analytics'
