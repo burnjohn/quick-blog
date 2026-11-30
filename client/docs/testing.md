@@ -13,7 +13,7 @@ From `client/`:
 | `npx vitest run src/components/blog` | Run one folder or file |
 | `npm run test:coverage` | `vitest run --coverage` (needs a coverage provider, see Known gaps) |
 
-State at the time of writing: 43 test files, 142 tests, all passing.
+State at the time of writing: 51 test files, 199 tests, all passing.
 
 ## Configuration
 
@@ -23,10 +23,12 @@ State at the time of writing: 43 test files, 142 tests, all passing.
 |---|---|
 | `environment` | `jsdom` |
 | `globals` | `true` (`describe`/`it`/`expect` available without import; most files still import them from `vitest`) |
-| `setupFiles` | `./src/test/setup.js`: imports `@testing-library/jest-dom/vitest` |
+| `setupFiles` | `./src/test/setup.js`: imports `@testing-library/jest-dom/vitest` and installs a no-op `ResizeObserver` stub when jsdom lacks one |
 | `include` | `src/**/*.test.{js,jsx}` |
 | `css` | `true` |
 | `env.VITE_BASE_URL` | `http://localhost:5001` (MSW handlers use full URLs on this host) |
+
+jsdom has no `ResizeObserver` either. Recharts' `ResponsiveContainer` needs one and otherwise measures a zero size, so `src/test/setup.js` defines a stub with `observe`, `unobserve` and `disconnect` that do nothing. Because the container then reports no size, chart tests assert on the `role='img'` frame, the `sr-only` summary text and the surrounding DOM rather than on measured SVG geometry.
 
 jsdom has no `IntersectionObserver`. The motion presets detect this (`canObserve()` in `ui/Reveal/motionPresets.js`, `CAN_OBSERVE` in `admin/shared/motion.js`) and render scroll-revealed content and `CountUp` values in their final state, so tests can assert on them without waiting for animations.
 
@@ -41,10 +43,11 @@ Colocate the test with the unit: `Component/Component.test.jsx`, `useHook/useHoo
 | `components/blog/` | `BlogCard`, `BlogHeader`, `BlogList`, `CategoryFilter`, `CategoryTicker`, `Gallery`, `LeadCard`, `helpers.test.js`; older `BlogContent.test.jsx`, `BlogHeader.test.jsx`, `SocialShare.test.jsx` at folder level |
 | `components/comment/` | `CommentForm`, `CommentItem`, `CommentList` (each also has an older folder-level copy) |
 | `components/forms/` | `NewsletterForm`, `SearchBar` |
-| `components/admin/` | `auth/Login` |
+| `components/admin/` | `auth/Login`; `shared/Sidebar/SidebarNav.test.jsx` (role-gated `Analytics` link, `getNavItems`, `getNavLabel`); `analytics/charts.test.jsx` (charts, summaries, tooltip) and `analytics/helpers.test.js` (month window, `deltaNote`, labels) |
 | `context/` | `AppContext` |
-| `hooks/` | Every core hook, `useBlog`, `useBlogs`, `useComments`, `useBlogActions`, `useCommentActions`, `useBlogGenerator` and `useCreateBlog` (folder level), `useForm`, `useDebounce` |
-| `pages/` | `public/Home`, `public/BlogDetail`, `admin/AddBlog.test.jsx` (folder level) |
+| `hooks/` | `useAdminAnalytics`, `useAdminActivity` and `useRecordView` (each in its own folder), every core hook, `useBlog`, `useBlogs`, `useComments`, `useBlogActions`, `useCommentActions`, `useBlogGenerator` and `useCreateBlog` (folder level), `useForm`, `useDebounce` |
+| `pages/` | `public/Home`, `public/BlogDetail` (including the single view request), `admin/AddBlog.test.jsx` (folder level), `admin/Analytics` (admin sections, restricted notice for authors and `403`, error and retry, loader, empty states, month in the URL, UTC month near a boundary, feed filters and paging) |
+| `utils/` | `tokenRole.test.js` (decoding the `role` claim, malformed tokens) |
 
 ## Conventions
 
@@ -54,6 +57,7 @@ Colocate the test with the unit: `Component/Component.test.jsx`, `useHook/useHoo
 - **Routing**: wrap anything that renders `Link`, `NavLink` or uses `useNavigate` in `<MemoryRouter>`.
 - **Context**: page and context tests render the real `<AppProvider>` and stub the network with MSW (`setupServer` + `http.get('http://localhost:5001/api/…')`, `server.listen/resetHandlers/close` in `beforeAll/afterEach/afterAll`). See `pages/public/Home/Home.test.jsx`, `context/AppContext/AppContext.test.jsx`.
 - **Module boundaries**: component tests mock the module they read from rather than its internals, for example `vi.mock('../../../context/AppContext', () => ({ useAppContext: vi.fn(() => ({ blogs, input: '' })) }))` in `BlogList.test.jsx`; drive other states with `mockReturnValue`.
+- **Role-dependent UI**: build a JWT-shaped token with `makeToken({ role: 'admin' })` from `src/test/tokens.js` (unsigned; the client never verifies signatures), store it as `localStorage.token` and render the real `AppProvider`, which derives the role with `getRoleFromToken`. See `pages/admin/Analytics/Analytics.test.jsx`.
 - **Hook tests** use `renderHook` and mock collaborators (`useApiMutation`, `useAppContext`, `marked`).
 - **Toasts**: `vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))`.
 - **Third-party widgets**: `AddBlog.test.jsx` mocks `quill` with a constructor that exposes `root.innerHTML`.

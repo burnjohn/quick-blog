@@ -8,7 +8,7 @@ Feature specifications with EARS acceptance criteria. Format and rules:
 | Spec | ID | ACs | Status |
 |------|----|-----|--------|
 | [Home front page](public/home-front-page.md) — cover, latest, search & filters, gallery, desks, editor's picks, archive | SPEC-HOME-1 | AC-HOME-01…60 | As-built |
-| [Article page](public/article-page.md) — header, body, "In this story", share, read next, not found | SPEC-ART-1 | AC-ART-01…34 | As-built |
+| [Article page](public/article-page.md) — header, body, "In this story", share, read next, not found | SPEC-ART-1 | AC-ART-01…35 | As-built |
 | [Comments](public/comments.md) — submit and list on the article page | SPEC-CMT-2 | AC-CMT-01…22 | As-built |
 | [Newsletter](public/newsletter.md) | SPEC-NEWS-2 | AC-NEWS-01…09 | As-built (UI-only stub) |
 
@@ -17,11 +17,12 @@ Feature specifications with EARS acceptance criteria. Format and rules:
 | Spec | ID | ACs | Status |
 |------|----|-----|--------|
 | [Authentication](admin/auth.md) | SPEC-AUTH-2 | AC-AUTH-01…30 | As-built |
-| [Shell and navigation](admin/shell-and-navigation.md) | SPEC-SHELL-1 | AC-SHELL-01…26 | As-built |
+| [Shell and navigation](admin/shell-and-navigation.md) | SPEC-SHELL-1 | AC-SHELL-01…26 | As-built (AC-SHELL-01/06/21 updated for Analytics) |
 | [Dashboard](admin/dashboard.md) | SPEC-DASH-2 | AC-DASH-01…29 | As-built |
 | [Blog authoring](admin/blog-authoring.md) — Add Blog, cover upload, AI draft | SPEC-AUTHOR-1 | AC-AUTHOR-01…37 | As-built |
 | [Blog list](admin/blog-list.md) — publish/unpublish, delete | SPEC-LIST-1 | AC-LIST-01…24 | As-built |
 | [Comments moderation](admin/comments-moderation.md) | SPEC-MOD-1 | AC-MOD-01…25 | As-built |
+| [Analytics](admin/analytics.md) — view tracking, activity log, monthly stats, topic forecast (admin only) | SPEC-ANLT-1 | AC-ANLT-01…51 | Pending — ships with jarvis/T-11 |
 
 ## Cross-cutting known gaps
 
@@ -30,7 +31,7 @@ The most severe defects found while writing these specs. Each one is detailed in
 
 | Gap | Where |
 |-----|-------|
-| No role checks on the server: the `author` account can call every admin endpoint | [admin/auth.md](admin/auth.md) |
+| No role checks on the server except analytics: the `author` account can still call every other admin endpoint | [admin/auth.md](admin/auth.md), [admin/analytics.md](admin/analytics.md) |
 | Unpublished drafts are readable by anyone via `GET /api/blog/:id` | [public/article-page.md](public/article-page.md) |
 | Article HTML is stored and rendered unsanitized (`dangerouslySetInnerHTML`) | [public/article-page.md](public/article-page.md), [admin/blog-authoring.md](admin/blog-authoring.md) |
 | Malformed ids return `500` with the Mongoose message (and the stack trace in dev) | [public/article-page.md](public/article-page.md) |

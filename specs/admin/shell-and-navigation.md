@@ -1,6 +1,6 @@
 # Spec: Admin shell and navigation
 **Spec ID:** SPEC-SHELL-1   **Status:** As-built (branch chore/editorial-redesign-docs, 2026-11-20)
-**Code:** `client/src/App.jsx`, `client/src/pages/admin/Layout/Layout.jsx`, `client/src/components/admin/shared/Sidebar/{Sidebar,SidebarNav,MobileNavDrawer,navItems}.js*`, `client/src/components/admin/shared/motion.js`, `client/src/components/layout/PageTransition/PageTransition.jsx`, `client/src/constants/routes.js`, `client/src/assets/logo_mark.svg`
+**Code:** `client/src/App.jsx`, `client/src/pages/admin/Layout/Layout.jsx`, `client/src/components/admin/shared/Sidebar/{Sidebar,SidebarNav,MobileNavDrawer,navItems}.js*`, `client/src/components/admin/shared/motion.js`, `client/src/components/layout/PageTransition/PageTransition.jsx`, `client/src/constants/routes.js`, `client/src/assets/logo_mark.svg`, `client/src/pages/admin/Analytics/Analytics.jsx`
 
 ## Summary
 Every authenticated `/admin` page renders inside one shell, the "Editor's desk". It has a dark top bar (logo, `ADMIN` tag, dateline, `Logout`), a dark sidebar on desktop that collapses to an icon rail and remembers that choice, and an off-canvas drawer on small screens. The page content cross-fades between routes, and the active page is announced to screen readers.
@@ -12,15 +12,15 @@ Every authenticated `/admin` page renders inside one shell, the "Editor's desk".
 
 ## User-visible behavior
 - **Top bar** (70 px, dark): on the left a hamburger button (small screens only), then the logo mark, `QuickBlog.` and an `ADMIN` tag. In the center `EDITOR'S DESK · <date>`, for example `Editor's desk · Fri, 20 Nov 2026` (rendered uppercase). On the right a `LOGOUT` button.
-- **Sidebar** (desktop): a `MENU` kicker, four links (`Dashboard`, `Add blogs`, `Blog lists`, `Comments`), and a `« COLLAPSE` button pinned to the bottom. A yellow block marks the active link and slides between links as you navigate. Collapsing shrinks the sidebar to an icon rail, with `§` in place of the `MENU` kicker.
-- **Drawer** (mobile): the hamburger slides in a dark panel from the left with a `MENU` kicker, a `✕` close button and the same four links.
+- **Sidebar** (desktop): a `MENU` kicker, four links (`Dashboard`, `Add blogs`, `Blog lists`, `Comments`) plus a fifth, `Analytics`, for admins only, and a `« COLLAPSE` button pinned to the bottom. A yellow block marks the active link and slides between links as you navigate. Collapsing shrinks the sidebar to an icon rail, with `§` in place of the `MENU` kicker.
+- **Drawer** (mobile): the hamburger slides in a dark panel from the left with a `MENU` kicker, a `✕` close button and the same links (four, or five for admins).
 
 ## Acceptance criteria
 
 ### Routing
 | ID | Requirement |
 |----|-------------|
-| AC-SHELL-01 | THE client SHALL mount the admin routes under `/admin`: index → Dashboard, `addBlog` → Add Blog, `listBlog` → Blog list, `comments` → Comments. |
+| AC-SHELL-01 | THE client SHALL mount the admin routes under `/admin`: index → Dashboard, `addBlog` → Add Blog, `listBlog` → Blog list, `comments` → Comments, `analytics` → Analytics (lazy-loaded, see [analytics.md](analytics.md)). |
 | AC-SHELL-02 | WHILE a token is held THE `/admin` route element SHALL be `Layout`. WHILE no token is held it SHALL be `Login` ([auth.md](auth.md) AC-AUTH-18). |
 
 ### UI: top bar
@@ -33,7 +33,7 @@ Every authenticated `/admin` page renders inside one shell, the "Editor's desk".
 ### UI: sidebar
 | ID | Requirement |
 |----|-------------|
-| AC-SHELL-06 | THE navigation SHALL list, in order: `Dashboard` → `/admin` (exact match only), `Add blogs` → `/admin/addBlog`, `Blog lists` → `/admin/listBlog`, `Comments` → `/admin/comments`. Each link SHALL have an icon. |
+| AC-SHELL-06 | THE navigation SHALL list, in order: `Dashboard` → `/admin` (exact match only), `Add blogs` → `/admin/addBlog`, `Blog lists` → `/admin/listBlog`, `Comments` → `/admin/comments`, and, WHILE the signed-in role is `admin` only, `Analytics` → `/admin/analytics` ([analytics.md](analytics.md) AC-ANLT-32). Each link SHALL have an icon. |
 | AC-SHELL-07 | WHEN a link's route is active THE link SHALL show a signal-yellow block behind it, with ink text and the icon at full color. Inactive links SHALL show paper text at 75% opacity and an inverted icon. |
 | AC-SHELL-08 | WHEN the active route changes THE signal block SHALL animate from the old link to the new one (shared `layoutId`), taking 0.4 s. |
 | AC-SHELL-09 | THE sidebar SHALL have a toggle button at the bottom. WHILE expanded the button SHALL read `Collapse` with a `«` glyph and have `aria-label="Collapse sidebar"` and `aria-expanded="true"`. WHILE collapsed it SHALL show only the `«` glyph rotated 180° and have `aria-label="Expand sidebar"` and `aria-expanded="false"`. |
@@ -60,7 +60,7 @@ Every authenticated `/admin` page renders inside one shell, the "Editor's desk".
 | ID | Requirement |
 |----|-------------|
 | AC-SHELL-20 | THE sidebar and the drawer SHALL each wrap their links in `<nav aria-label="Admin">`. |
-| AC-SHELL-21 | THE shell SHALL include a visually hidden `aria-live="polite"` region that reads `<Label> page` (for example `Comments page`) for the four navigation routes. A trailing slash in the path SHALL be ignored when matching. |
+| AC-SHELL-21 | THE shell SHALL include a visually hidden `aria-live="polite"` region that reads `<Label> page` (for example `Comments page`) for every route in `NAV_ITEMS`: the four navigation routes plus `Analytics page`. A trailing slash in the path SHALL be ignored when matching. |
 | AC-SHELL-22 | THE app SHALL wrap all routes in `MotionConfig reducedMotion='user'`, so transform and layout animations are skipped WHEN the OS requests reduced motion. |
 | AC-SHELL-23 | ALL interactive controls in the shell (hamburger, logo button, `Logout`, nav links, collapse toggle, drawer close) SHALL be at least 44 px tall. |
 
@@ -94,8 +94,10 @@ No endpoints. Client-side contracts:
 - **The drawer keeps its keyboard handlers when hidden.** WHEN the viewport grows to `md` and up while the drawer is open, it is hidden only by `md:hidden`. Its `keydown` handler stays mounted, so `Tab` focus is still trapped inside an invisible panel, and `isDrawerOpen` is never reset.
 - **The drawer does not lock page scroll**, and does not make the content behind it `inert`.
 - **The `aria-live` region is empty for routes outside `NAV_ITEMS`** (none today).
+- **The role-based nav item is cosmetic.** An author who types `/admin/analytics` reaches the page (it shows a restricted card); the server's `403` is what protects the data.
 - **The top-bar date does not update at midnight** until something re-renders `Layout`.
 
 ## Related specs
 - [auth.md](auth.md): Login gate and `Logout` behavior.
+- [analytics.md](analytics.md): the admin-only Analytics page and its nav item.
 - [dashboard.md](dashboard.md), [blog-authoring.md](blog-authoring.md), [blog-list.md](blog-list.md) and [comments-moderation.md](comments-moderation.md): pages rendered in the outlet.

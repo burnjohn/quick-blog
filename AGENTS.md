@@ -13,7 +13,7 @@ moderating. It is used for live demos of AI-assisted development (see `docs/demo
 
 | Layer | Stack |
 |-------|-------|
-| Client (`client/`) | React 19, Vite 6, Tailwind CSS 4, React Router 7, motion/react, Axios, Quill |
+| Client (`client/`) | React 19, Vite 6, Tailwind CSS 4, React Router 7, motion/react, Axios, Quill, Recharts (Analytics page only) |
 | Server (`server/`) | Express 5, Mongoose 8, JWT (jsonwebtoken), bcryptjs, Multer, Helmet, express-rate-limit, Google Gemini (`@google/genai`) |
 | Database | MongoDB 7 in Docker Compose (+ Mongo Express on :8081), migrate-mongo |
 | Tests | Vitest everywhere; React Testing Library + MSW (client); Supertest + mongodb-memory-server (server) |
@@ -80,6 +80,7 @@ Seeded logins: `admin@quickblog.com` / `admin123` (admin), `sarah@quickblog.com`
 |------|--------|------|
 | Public front page, article page, comments, newsletter | Shipped | `specs/public/` |
 | Admin auth, shell, dashboard, authoring, blog list, comment moderation | Shipped | `specs/admin/` |
+| Admin analytics (`/admin/analytics`, admin role only): view tracking, activity log, monthly stats, topic forecast | Pending — ships with `jarvis/T-11` | `specs/admin/analytics.md` |
 
 ## Where to look
 
