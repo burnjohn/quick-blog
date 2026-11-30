@@ -1,5 +1,5 @@
 export { default as Login } from './auth/Login'
-export { default as Sidebar, MobileNavDrawer, NAV_ITEMS, getNavLabel } from './shared/Sidebar'
+export { default as Sidebar, MobileNavDrawer, NAV_ITEMS, getNavItems, getNavLabel } from './shared/Sidebar'
 export { default as BlogTableItem } from './blog/BlogTableItem'
 export { default as CommentTableItem } from './comment/CommentTableItem'
 export { default as StatCard } from './dashboard/StatCard'
