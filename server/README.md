@@ -57,6 +57,7 @@ From `.env.example`:
 | `CLIENT_URL` | `http://localhost:5173` | CORS allowlist, comma-separated, added to the built-in localhost origins |
 | `NODE_ENV` | `development` | set by the npm scripts. `development` adds stack traces to error responses and disables caching |
 | `JWT_SECRET` | – | signing and verifying tokens. Required for login |
+| `ANALYTICS_SALT` | falls back to `JWT_SECRET` | optional HMAC key for the anonymous visitor hash used by post view tracking |
 | `GEMINI_API_KEY` | – | `src/configs/gemini.js` (`POST /api/blog/generate`) |
 
 Not in `.env.example`, but read by the code:

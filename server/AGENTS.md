@@ -8,16 +8,16 @@ Express 5 + Mongoose 8 API, ES modules only (`"type": "module"`). Human overview
 |------|----------|
 | `server.js` | runtime entry: `connectDB()`, CORS, Helmet, JSON, `apiLimiter`, static `/uploads`, `httpLogger`, routers, error handlers, `listen()` |
 | `src/app.js` | test app: the same routers and error handlers, without DB connect, `apiLimiter` or logger. **Keep it in sync with `server.js`** |
-| `src/routes/` | `appRoutes` (`/`), `adminRoutes` (`/api/admin`), `blogRoutes` (`/api/blog`) |
-| `src/controllers/` | `appController`, `adminController`, `blogController` |
-| `src/models/` | `User`, `Blog`, `Comment` |
-| `src/middleware/` | `auth`, `errorHandler` (`notFound`, `errorHandler`), `multer`, `rateLimiter` |
-| `src/validators/` | `blogValidator` (`validateBlogInput`, `validateComment`) |
-| `src/helpers/` | `asyncHandler`, `response` |
+| `src/routes/` | `appRoutes` (`/`), `analyticsRoutes` (`/api/admin/analytics`, admin only, mounted before `adminRoutes`), `adminRoutes` (`/api/admin`), `blogRoutes` (`/api/blog`) |
+| `src/controllers/` | `appController`, `adminController`, `blogController`, `viewController` (`recordView`), `analyticsController` (`getAnalytics`, `getActivity`) |
+| `src/models/` | `User`, `Blog`, `Comment`, `PostView`, `ActivityLog` |
+| `src/middleware/` | `auth`, `requireRole`, `errorHandler` (`notFound`, `errorHandler`), `multer`, `rateLimiter` |
+| `src/validators/` | `blogValidator` (`validateBlogInput`, `validateComment`), `viewValidator` (`validateViewInput`), `analyticsValidator` (`validateAnalyticsQuery`, `validateActivityQuery`) |
+| `src/helpers/` | `asyncHandler`, `response`, `activityLog` (`logActivity`, `blogTarget`, `commentTarget`), `visitorHash`, `analytics/` (`monthRange`, `monthlyStats`, `categorySeries`, `forecast`, `userActivity`, `activityFeed`) |
 | `src/utils/` | `httpLogger`, `dbLogger`, `imageUrl` |
 | `src/configs/` | `db.js`, `gemini.js` |
-| `src/constants/messages.js` | `SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS` (not imported by any route code yet) |
-| `fixtures/`, `scripts/seed.js` | seed data and seeder. `scripts/gen-covers.mjs` regenerates SVG covers |
+| `src/constants/messages.js` | `SUCCESS_MESSAGES`, `ERROR_MESSAGES` (used by the view and analytics code), `HTTP_STATUS` (not imported anywhere) |
+| `fixtures/`, `scripts/seed.js` | seed data and seeder (`fixtures/analytics.js` builds synthetic views and activity). `scripts/gen-covers.mjs` regenerates SVG covers |
 | `migrations/` | migrate-mongo (currently cannot load; see docs/data-model.md) |
 | `init-scripts/` | Docker first-run validators and indexes |
 | `uploads/` | `blogs/` (runtime, git-ignored), `seed/` (committed demo covers) |
@@ -46,7 +46,7 @@ There is no lint or build step for the server. Before finishing a change, run `n
 - Routes declare path, middleware and handler only. No logic. Business logic goes in controllers, or in `src/helpers/` when it is reusable or heavy.
 - Declare static paths before param paths (`/all` before `/:blogId`).
 - Mount new routers in **both** `server.js` and `src/app.js`.
-- Protected routes go after `router.use(auth)` in the route file. `auth` sets `req.user = { userId, email, name, role }`. No role middleware exists yet; if you need role checks, add one rather than checking inline.
+- Protected routes go after `router.use(auth)` in the route file. `auth` sets `req.user = { userId, email, name, role }`. For role checks use `requireRole('admin')` from `middleware/requireRole.js` after `auth` (`router.use(auth, requireRole('admin'))`, as in `analyticsRoutes.js`); it answers 403 and reads the role from the JWT. Do not check `req.user.role` inline. The older admin and blog routes are still not role-checked.
 
 ### Async and errors
 - Wrap every async controller in `asyncHandler` from `helpers/asyncHandler.js`. Do not add try/catch just to forward errors.
@@ -70,7 +70,7 @@ There is no lint or build step for the server. Before finishing a change, run `n
 
 ### Security
 - Helmet and CORS are configured in `server.js`. Allowed origins are the localhost dev ports plus comma-separated `CLIENT_URL`.
-- Rate limiters live in `middleware/rateLimiter.js`. `apiLimiter` allows 100/min on `/api`; `loginLimiter` 5 per 15 min; `commentLimiter` 5/min; `generateLimiter` 3/min. Add a dedicated limiter to any new public write endpoint.
+- Rate limiters live in `middleware/rateLimiter.js`. `apiLimiter` allows 100/min on `/api`; `loginLimiter` 5 per 15 min; `commentLimiter` 5/min; `generateLimiter` 3/min; `viewLimiter` 30/min on `POST /api/blog/view`. Add a dedicated limiter to any new public write endpoint.
 - Secrets come only from `.env`, and new variables go into `.env.example`. Do not commit keys.
 - Never log `Authorization` headers, tokens or passwords.
 
