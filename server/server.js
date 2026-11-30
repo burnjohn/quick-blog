@@ -13,6 +13,7 @@ import { apiLimiter } from './src/middleware/rateLimiter.js'
 import appRouter from './src/routes/appRoutes.js'
 import adminRouter from './src/routes/adminRoutes.js'
 import blogRouter from './src/routes/blogRoutes.js'
+import analyticsRouter from './src/routes/analyticsRoutes.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -72,6 +73,8 @@ app.use(httpLogger)
 
 // Routes
 app.use('/', appRouter)
+// Must be mounted before adminRouter, whose router.use(auth) would otherwise run first
+app.use('/api/admin/analytics', analyticsRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/blog', blogRouter)
 

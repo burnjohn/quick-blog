@@ -11,7 +11,7 @@ npm run test:watch    # vitest (watch mode)
 npx vitest run tests/blogCrud.test.js   # one file
 ```
 
-Current state: 14 files, 59 tests, all passing (about 12 s locally). The first run downloads a MongoDB binary for `mongodb-memory-server`, so it needs network access once.
+Current state: 23 files, 145 tests, all passing (about 30 s locally). The first run downloads a MongoDB binary for `mongodb-memory-server`, so it needs network access once.
 
 ## Configuration (`vitest.config.js`)
 
@@ -29,11 +29,11 @@ Current state: 14 files, 59 tests, all passing (about 12 s locally). The first r
 - `afterEach`: `deleteMany({})` on every collection, so each test starts empty.
 - `afterAll`: disconnect and stop the server.
 
-The in-memory database has none of the Docker init validators or indexes. Only indexes declared in Mongoose schemas exist (unique `User.email`).
+The in-memory database has none of the Docker init validators or indexes. Only indexes declared in Mongoose schemas exist (unique `User.email`, plus the `PostView` and `ActivityLog` indexes).
 
 ## The app under test
 
-HTTP tests import `src/app.js`, not `server.js`. `server.js` connects to the real database and calls `listen()` at import time. `src/app.js` is a reduced copy of the middleware stack: no `apiLimiter`, no `httpLogger`, open `cors()`. Route-level limiters (login, comments, generate) are still active.
+HTTP tests import `src/app.js`, not `server.js`. `server.js` connects to the real database and calls `listen()` at import time. `src/app.js` is a reduced copy of the middleware stack: no `apiLimiter`, no `httpLogger`, open `cors()`. Route-level limiters (login, comments, view, generate) are still active.
 
 When you add a router or app-level middleware to `server.js`, add it to `src/app.js` as well, or the tests will not exercise it.
 
@@ -62,6 +62,15 @@ When you add a router or app-level middleware to `server.js`, add it to `src/app
 | `imageUrl.test.js` | `SERVER_URL` handling and URL transforms |
 | `response.test.js` | `sendSuccess`, `sendError`, `sendData` |
 | `asyncHandler.test.js` | promise rejection goes to `next` |
+| `analyticsModels.test.js` | `PostView` (required fields, `day` format, unique `{ blog, visitorHash, day }`, indexes) and `ActivityLog` (eight actions, target kinds) |
+| `viewTracking.test.js` | `POST /api/blog/view`: records without a token, one view per visitor and day, user agent splits visitors, 400 malformed id, 404 unknown or unpublished post, no raw IP/UA stored, 200 when the write fails |
+| `viewLimiter.test.js` | `viewLimiter` answers 429 after 30 requests per minute from one IP |
+| `activityLog.test.js` | login, blog create/publish/unpublish/delete and comment moderation write `ActivityLog` entries; failed login and unknown comment write none; a failing log write does not fail the request |
+| `requireRole.test.js` | `requireRole` unit tests, 403 for an author on analytics routes while other admin routes stay open to authors |
+| `analytics.test.js` | month helpers, `GET /api/admin/analytics` month validation (default, malformed, out of range, repeated param) and stats (UTC boundaries, zero-filled days, categories, top posts incl. deleted post, cap of 10) |
+| `forecast.test.js` | `forecastCategories` pure unit tests (fitted line, rounding, trend, `insufficient`) and the forecast block of the endpoint |
+| `analyticsActivity.test.js` | `users` block (all accounts, month counts, latest activity) and `GET /api/admin/analytics/activity` (merge order, comment mapping, filters, pagination, `limit` bounds, 400s) |
+| `analyticsSeed.test.js` | `buildAnalyticsSeed`: deterministic, views only for published posts, activity never in the future, and the seeded data produces a varied forecast through the endpoint |
 
 ## Conventions
 
@@ -72,7 +81,7 @@ When you add a router or app-level middleware to `server.js`, add it to `src/app
 
 ## Known gaps
 
-- **Untested endpoints.** No tests cover `POST /api/blog/add` (Multer and `validateBlogInput`), `POST /api/blog/generate` (Gemini), `unapprove-comment`, `GET /api/admin/comments` or the rate limiters.
+- **Untested endpoints.** No tests cover `POST /api/blog/add` (Multer and `validateBlogInput`), `POST /api/blog/generate` (Gemini), `GET /api/admin/comments` or the login, comment and generate rate limiters (only `viewLimiter` is tested).
 - **The app used in tests differs from production.** Because `src/app.js` and `server.js` are separate, CORS, `apiLimiter` and logging behaviour are not tested.
 - **One test locks in a defect.** `errorHandler.test.js` asserts the 500 for a malformed id. It will need updating if CastError is mapped to 400.
 - **Noisy output.** CastError stack traces are printed to the console during the run.

@@ -31,8 +31,8 @@ The admin area is protected by a single email/password login that returns a 7-da
 | AC-AUTH-08 | THE `auth` middleware SHALL accept either `Bearer <token>` or a raw `<token>` as the `Authorization` value. |
 | AC-AUTH-09 | IF the token is expired THEN THE `auth` middleware SHALL respond `401 { success:false, message:'Token expired' }`; IF it fails verification for any other reason THEN it SHALL respond `401 { success:false, message:'Invalid token' }`. |
 | AC-AUTH-10 | WHEN the token is valid THE `auth` middleware SHALL set `req.user` to the decoded payload and pass control to the route. |
-| AC-AUTH-11 | THE SYSTEM SHALL protect with `auth` every `/api/admin/*` route except `/login`, and `POST /api/blog/add`, `/delete`, `/publish`, `/unpublish` and `/generate`. |
-| AC-AUTH-12 | THE SYSTEM SHALL let any active user log in and use every protected route, whatever their role (`admin` or `author`). No route checks `req.user.role`. |
+| AC-AUTH-11 | THE SYSTEM SHALL protect with `auth` every `/api/admin/*` route except `/login` (including `/api/admin/analytics*`, see [analytics.md](analytics.md)), and `POST /api/blog/add`, `/delete`, `/publish`, `/unpublish` and `/generate`. |
+| AC-AUTH-12 | THE SYSTEM SHALL let any active user log in and use every protected route, whatever their role (`admin` or `author`). The only routes that check `req.user.role` are `GET /api/admin/analytics` and `GET /api/admin/analytics/activity`, which require `admin` ([analytics.md](analytics.md) AC-ANLT-11, AC-ANLT-12); every other protected route ignores the role. |
 
 ### Data
 | ID | Requirement |
@@ -93,7 +93,7 @@ JWT payload: `{ userId, email, name, role, iat, exp }` (`exp = iat + 7 days`).
 - **Author account:** logs in and gets the full admin area.
 
 ## Known gaps
-- **No role-based authorization.** An `author` token can call every admin endpoint; the server never checks `req.user.role`.
+- **Role-based authorization exists only for analytics.** An `author` token can still call every other admin endpoint; only `GET /api/admin/analytics*` checks `req.user.role` (through `requireRole('admin')`). The role is read from the JWT, so a role change applies only after the next login.
 - **A failed login reloads the page.** `Invalid Credentials` comes back as `401`, so the global interceptor sets `window.location.href = '/admin'` and the error toast disappears with the reload.
 - **The login body is not validated.** A missing `password` makes `bcrypt.compare` throw, which returns `500`. A non-string `email` (for example `{"$ne":null}`) is passed straight into `User.findOne`, which allows operator injection (a matching password is still needed).
 - **Token handling is weak.** The token lives in `localStorage` (readable by XSS) for 7 days. Logout does not revoke it, and the client never checks `exp`.
@@ -103,3 +103,4 @@ JWT payload: `{ userId, email, name, role, iat, exp }` (`exp = iat + 7 days`).
 ## Related specs
 - [shell-and-navigation.md](shell-and-navigation.md): the admin layout rendered after login, including the `Logout` button.
 - [dashboard.md](dashboard.md), [blog-authoring.md](blog-authoring.md), [blog-list.md](blog-list.md), [comments-moderation.md](comments-moderation.md): protected pages.
+- [analytics.md](analytics.md): the admin-only analytics endpoints and the activity log entry written on each successful login.

@@ -1,6 +1,6 @@
 # Component catalog
 
-All paths are relative to `client/src/components/`. Each component lives in `Name/Name.jsx` with an `index.js` barrel unless noted. Folder barrels (`ui/index.js`, `layout/index.js`, `blog/index.js`, `forms/index.js`, `comment/index.js`, `admin/index.js`) re-export the main components; some newer components (for example `FrontCover`, `Gallery`) are imported by path instead.
+All paths are relative to `client/src/components/`. Each component lives in `Name/Name.jsx` with an `index.js` barrel unless noted. Folder barrels (`ui/index.js`, `layout/index.js`, `blog/index.js`, `forms/index.js`, `comment/index.js`, `admin/index.js`) re-export the main components (`admin/analytics/` is deliberately not in the admin barrel, see below); some newer components (for example `FrontCover`, `Gallery`) are imported by path instead.
 
 Before adding a component, check `ui/` (public and admin) and `admin/shared/` (admin). Styling rules: [design-system.md](design-system.md). Motion specs: [motion.md](motion.md).
 
@@ -100,7 +100,7 @@ Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getRea
 | `Sidebar` | Desktop ink sidebar (from `md`), collapsible to a 76px icon rail | `collapsed`, `onToggle` | `Layout` |
 | `Sidebar/SidebarNav.jsx` | `NavLink` list with sliding signal indicator | `collapsed`, `indicatorId`, `onNavigate` | `Sidebar`, `MobileNavDrawer` |
 | `Sidebar/MobileNavDrawer.jsx` | Left ink drawer (below `md`) with focus trap | `isOpen`, `onClose` | `Layout` |
-| `Sidebar/navItems.js` | `NAV_ITEMS` (Dashboard, Add blogs, Blog lists, Comments) and `getNavLabel(pathname)` | — | `SidebarNav`, `Layout` |
+| `Sidebar/navItems.js` | `NAV_ITEMS` (Dashboard, Add blogs, Blog lists, Comments, Analytics with `roles: ['admin']`), `getNavItems(role)` (filters by role) and `getNavLabel(pathname)` | — | `SidebarNav` (`getNavItems`), `Layout` (`getNavLabel`) |
 | `motion.js` | Admin motion presets | — | See [motion.md](motion.md#clientsrccomponentsadminsharedmotionjs) |
 | `editorial.js` | `pad2`, `plural(count, one, many)`, `longDateLabel(date)` (en-GB) | — | `Dashboard` |
 
@@ -126,6 +126,29 @@ Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getRea
 | Component | Purpose | Key props | Used in |
 |---|---|---|---|
 | `StatCard` (`dashboard/StatCard.jsx`, no folder) | Stat tile with 2-digit `CountUp`, label and note | `label`, `value`, `tone` (`surface`, `signal`, `halftone`, `ink`), `note`, `index` | `Dashboard` |
+
+## `admin/analytics/`
+
+Used only by `pages/admin/Analytics`. Import from `components/admin/analytics` (its own barrel), **not** from the `components/admin` barrel: that barrel is imported statically by `App.jsx`, and re-exporting these would pull Recharts into the main bundle and defeat the lazy route. Spec: [`specs/admin/analytics.md`](../../specs/admin/analytics.md).
+
+| Component | Purpose | Key props |
+|---|---|---|
+| `AnalyticsSection` | Numbered editorial section (kicker numbered by `section-counter`, `h2`, note) with reveal-on-scroll | `id`, `kicker`, `title`, `note`, `index` |
+| `MonthPicker` | `role='group'` "Choose month" with `←` / `→` buttons over the current UTC month and the 11 before it; month label is an `aria-live` region | `value` (`YYYY-MM`), `onChange(month)`, `now` |
+| `AnalyticsKpis` | Four `StatCard`s (Views, Posts written, Published, Comments) with "vs previous month" notes | `totals`, `previous` |
+| `ChartFrame` | Wraps a Recharts chart in `ResponsiveContainer` inside `<figure>` with `role='img'` and an `sr-only` `figcaption` summary | `label`, `summary`, `className`, `children` |
+| `ChartTooltip` | Square, hard-shadow tooltip for all charts | `active`, `payload`, `label`, `labelFormatter`, `valueLabel` |
+| `ViewsByDayChart` | Bars per day; busiest day signal-coloured and labelled; empty state when there are no views | `data` (`{ day, views }[]`) |
+| `CategoryViewsChart` | Horizontal bars with value labels | `data` (`{ category, views }[]`) |
+| `ForecastSparkline` | Line chart of 6 monthly views plus a dashed forecast segment and ringed forecast point | `category`, `months`, `values`, `forecast`, `nextMonth` |
+| `TopPostsTable` | `AdminTable` of the top posts; titles link to the article | `posts` |
+| `TopicForecast` (+ `ForecastCard`) | One card per category: trend badge, forecast numbers (hidden for `insufficient`), reason, sparkline; best rising topic in signal | `forecast` |
+| `UserActivityTable` | `AdminTable` per account: logins, created, published, moderation, last active | `users` |
+| `ActivityFeed` (+ `FeedItem`) | Event list with User and Action selects, `← Previous` / `Next →` paging (10 per page); runs its own `useAdminActivity` | `users` (for the User select) |
+| `RestrictedNotice` | Halftone card shown to non-admins | none |
+| `AnalyticsError` | `role='alert'` failure card with `Try again` | `message`, `onRetry` |
+
+Supporting modules: `chartTheme.js` (colour tokens as CSS variables, axis, grid, label and bar props shared by all charts; no raw hex) and `helpers.js` (month window and labels, `deltaNote`, `TREND_LABELS`, `ACTION_FILTERS`, `actionPhrase`, `formatEventTime`, `pickTopRising`).
 
 ## `admin/auth/`
 

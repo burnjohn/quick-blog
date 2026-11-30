@@ -47,10 +47,12 @@ vi.mock('../../../context/AppContext', () => ({
 
 const mockUseBlog = vi.fn()
 const mockUseComments = vi.fn()
+const mockUseRecordView = vi.fn()
 
 vi.mock('../../../hooks', () => ({
   useBlog: (...args) => mockUseBlog(...args),
   useComments: (...args) => mockUseComments(...args),
+  useRecordView: (...args) => mockUseRecordView(...args),
 }))
 
 const renderBlogDetail = () =>
@@ -73,6 +75,15 @@ describe('BlogDetail', () => {
     expect(screen.queryByText('Test Blog Title')).not.toBeInTheDocument()
     // The Loader renders a div with animate-spin class
     expect(document.querySelector('.animate-spin')).toBeInTheDocument()
+  })
+
+  it('records a view for the loaded blog', () => {
+    mockUseBlog.mockReturnValue({ blog: mockBlog, loading: false })
+    mockUseComments.mockReturnValue({ comments: [], addComment: vi.fn() })
+
+    renderBlogDetail()
+
+    expect(mockUseRecordView).toHaveBeenCalledWith(mockBlog)
   })
 
   it('loads and displays blog with comments', () => {

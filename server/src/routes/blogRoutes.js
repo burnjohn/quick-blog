@@ -12,16 +12,20 @@ import {
 } from '../controllers/blogController.js'
 import upload from '../middleware/multer.js'
 import auth from '../middleware/auth.js'
-import { commentLimiter, generateLimiter } from '../middleware/rateLimiter.js'
+import { commentLimiter, generateLimiter, viewLimiter } from '../middleware/rateLimiter.js'
+import { recordView } from '../controllers/viewController.js'
+import { validateViewInput } from '../validators/viewValidator.js'
 import { validateComment, validateBlogInput } from '../validators/blogValidator.js'
 
 const blogRouter = express.Router()
 
 // Public routes
+// Static paths stay before '/:blogId'-style params; '/view' is POST so it cannot clash with GET '/:blogId'
 blogRouter.get('/all', getAllBlogs)
 blogRouter.get('/:blogId', getBlogById)
 blogRouter.post('/add-comment', commentLimiter, validateComment, addComment)
 blogRouter.post('/comments', getBlogComments)
+blogRouter.post('/view', viewLimiter, validateViewInput, recordView)
 
 // Apply auth middleware to all routes below this point
 blogRouter.use(auth)

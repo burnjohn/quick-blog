@@ -13,10 +13,10 @@ This page covers authentication, the security middleware, validation, error hand
 | 5 | `express.static(uploads)` | `/uploads` |
 | 6 | No-cache headers (`Cache-Control: no-store…`, `Pragma`, `Expires: 0`) | all, only when `NODE_ENV=development` |
 | 7 | `httpLogger` | all except static files, which are answered at step 5 |
-| 8 | Routers: `/`, `/api/admin`, `/api/blog` | |
+| 8 | Routers: `/`, `/api/admin/analytics` (before `/api/admin`), `/api/admin`, `/api/blog` | |
 | 9 | `notFound`, then `errorHandler` | last |
 
-`src/app.js` builds a second, reduced app for tests. It has open `cors()`, the same helmet and JSON settings, static uploads, routers and error handlers, but no `apiLimiter`, no `httpLogger` and no no-cache headers. Route-level limiters (login, comment, generate) still apply in tests because they live in the route files. The two app definitions must be kept in sync by hand. See [testing.md](./testing.md).
+`src/app.js` builds a second, reduced app for tests. It has open `cors()`, the same helmet and JSON settings, static uploads, routers and error handlers, but no `apiLimiter`, no `httpLogger` and no no-cache headers. Route-level limiters (login, comment, view, generate) still apply in tests because they live in the route files. The two app definitions must be kept in sync by hand. See [testing.md](./testing.md).
 
 ## Authentication (JWT)
 
@@ -44,10 +44,20 @@ Where it applies:
 
 - `adminRouter.use(auth)` covers every `/api/admin/*` route after `/login`.
 - `blogRouter.use(auth)` covers `/api/blog/add`, `/delete`, `/publish`, `/unpublish` and `/generate`.
+- `analyticsRouter.use(auth, requireRole('admin'))` covers `/api/admin/analytics` and `/api/admin/analytics/activity`. It is mounted before `adminRouter` so the admin router's own `auth` does not run first.
 
 ### Roles
 
-`User.role` is `admin` or `author` and is embedded in the token, but no middleware or controller reads it. In practice both seeded accounts have identical API permissions.
+`User.role` is `admin` or `author` and is embedded in the token. Only `requireRole` reads it, and only the analytics routes use that middleware. Everywhere else both seeded accounts have identical API permissions.
+
+### `requireRole` middleware (`src/middleware/requireRole.js`)
+
+`requireRole(...roles)` returns middleware that must run after `auth`. If `req.user` is missing or `req.user.role` is not in the list, it answers 403 `{ success: false, message: "Forbidden: insufficient permissions" }`; otherwise it calls `next()`. The role comes from the verified JWT, not from the database, so a role change applies only after the user logs in again (tokens live 7 days), and a deactivated user keeps access until the token expires.
+
+```js
+router.use(auth, requireRole('admin'))      // whole router
+router.get('/x', auth, requireRole('admin', 'author'), handler)   // one route
+```
 
 ## Password storage
 
@@ -76,9 +86,14 @@ Default Helmet headers apply (HSTS, `X-Content-Type-Options`, `X-Frame-Options: 
 | `apiLimiter` | 1 min | 100 | everything under `/api` (`server.js`) | `Too many requests. Please slow down.` |
 | `loginLimiter` | 15 min | 5 | `POST /api/admin/login` | `Too many login attempts. Please try again after 15 minutes.` |
 | `commentLimiter` | 1 min | 5 | `POST /api/blog/add-comment` | `Too many comments submitted. Please wait a moment.` |
+| `viewLimiter` | 1 min | 30 | `POST /api/blog/view` | `Too many view requests. Please slow down.` |
 | `generateLimiter` | 1 min | 3 | `POST /api/blog/generate` | `Too many generation requests. Please wait a moment.` |
 
 `apiLimiter` is mounted only in `server.js`, so the Supertest app (`src/app.js`) has no global limit. `/uploads` and `/` are not rate limited.
+
+## Visitor hashing (post views)
+
+`POST /api/blog/view` is public, so it stores no personal data. `src/helpers/visitorHash.js` computes `HMAC-SHA256(key, "<ip>|<user-agent>|<UTC day>")` as hex, where `key` is `ANALYTICS_SALT`, falling back to `JWT_SECRET` when it is empty. Only the hash is saved in `PostView.visitorHash`: no raw IP and no user-agent string. Because the day is part of the input, the same visitor produces a different hash each day and cannot be followed across days. Changing the key resets de-duplication for the current day. The unique index `{ blog, visitorHash, day }` makes a repeat view a no-op. `viewLimiter` (30 per minute per IP) caps abuse of the endpoint.
 
 ## Validation
 
@@ -88,8 +103,10 @@ Validators in `src/validators/` are Express middleware. They either respond 400 
 |-----------|---------|-------------|
 | `validateBlogInput` | `POST /api/blog/add` (after Multer) | `{ success: false, message: 'Validation failed', errors: [...] }` |
 | `validateComment` | `POST /api/blog/add-comment` | same |
+| `validateViewInput` | `POST /api/blog/view` | `{ success: false, message }` |
+| `validateAnalyticsQuery`, `validateActivityQuery` | `GET /api/admin/analytics`, `/activity` | `{ success: false, message }` |
 
-Both validators check presence and minimum length only; they do not check types. New validators should accept only strings (rejecting arrays and objects), parse values and attach them to `req` for the controller. Express 5's default `simple` query parser already prevents `?a[$gt]=1` from becoming an object, but JSON bodies can still carry objects.
+`validateBlogInput` and `validateComment` check presence and minimum length only; they do not check types. The newer view and analytics validators do type-check: they accept strings only and attach parsed values to `req` (`viewBlogId`, `analyticsQuery`, `activityQuery`). New validators should accept only strings (rejecting arrays and objects), parse values and attach them to `req` for the controller. Express 5's default `simple` query parser already prevents `?a[$gt]=1` from becoming an object, but JSON bodies can still carry objects.
 
 ## Error handling and response helpers
 
@@ -105,7 +122,7 @@ Both validators check presence and minimum length only; they do not check types.
 | `sendError` | `(res, message = 'Error', statusCode = 400)` | `{ success: false, message }` |
 | `sendData` | `(res, data, count = null)` | `{ success: true, count?, ...data }`, status 200 |
 
-No controller uses these helpers yet; only `tests/response.test.js` exercises them. The blog and admin controllers call `res.status(...).json(...)` directly with inline strings. `src/constants/messages.js` (`SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS`) is not imported anywhere.
+The analytics and view controllers and validators use these helpers and the strings in `src/constants/messages.js` (`SUCCESS_MESSAGES`, `ERROR_MESSAGES`). The older blog and admin controllers still call `res.status(...).json(...)` directly with inline strings, and `HTTP_STATUS` is not imported anywhere.
 
 ## Logging
 
@@ -118,18 +135,19 @@ Both use synchronous `fs.appendFileSync` and create `logs/` on import. `logs/` i
 
 ## Secrets and configuration
 
-All runtime secrets come from `.env` (`dotenv/config` in `server.js`): `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY`. The full variable list is in [../README.md](../README.md#environment-variables).
+All runtime secrets come from `.env` (`dotenv/config` in `server.js`): `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY`, and the optional `ANALYTICS_SALT` (HMAC key for visitor hashes; falls back to `JWT_SECRET`; documented in `.env.example`). The full variable list is in [../README.md](../README.md#environment-variables).
 
 ## Known gaps
 
-- **No authorization by role.** Authors have full admin API access.
+- **Authorization by role exists only for analytics.** Authors still have full access to every other admin and blog API route.
+- **Role is read from the JWT.** `requireRole` trusts the token's `role` claim, so promoting or demoting a user (or deactivating them) takes effect only after a fresh login, and an old token keeps its old role for up to 7 days.
 - **Tokens cannot be revoked.** They last 7 days, deactivating a user does not invalidate existing tokens, and there is no logout.
 - **No startup check for `JWT_SECRET`.** If it is unset, `jwt.sign` throws, so login answers 500, and every protected request answers 401 `Invalid token`.
 - **Login body is not type-checked.** `email` goes straight into `findOne`, so a JSON object such as `{ "$ne": null }` is accepted as a query operator. bcrypt still has to match that user's password, but the input should be validated as a string.
 - **Localhost origins are always allowed,** even when `NODE_ENV=production`.
 - **CORS rejections return 500** instead of 403.
 - **Error messages leak internals.** `err.message` is returned for every 500, including Mongoose cast messages, and the stack is added in development (`npm run server` sets `NODE_ENV=development`).
-- **No `trust proxy` setting.** Behind a reverse proxy (`vercel.json` targets Vercel), `req.ip` is the proxy address, so all clients share one rate-limit bucket. `req.protocol` reports `http`, which also affects image URLs.
+- **No `trust proxy` setting.** Behind a reverse proxy (`vercel.json` targets Vercel), `req.ip` is the proxy address, so all clients share one rate-limit bucket. The same `req.ip` feeds the visitor hash, so behind a proxy all visitors with the same user agent count as one visitor per post per day, and `viewLimiter` is shared by everyone. `req.protocol` reports `http`, which also affects image URLs.
 - **HTTP logs hold personal data.** They store request bodies, including login emails and comment text, in plain text. Masking covers only top-level `password` and `token` keys.
 - **Logging blocks the event loop.** Synchronous file writes run on every request.
 - **No CSP.** Helmet's CSP is disabled.
