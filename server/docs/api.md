@@ -6,7 +6,7 @@ Every route the server exposes today, read from `src/routes/*.js` and the contro
 
 | Topic | Behaviour | Source |
 |-------|-----------|--------|
-| Mounting | `/` goes to `appRoutes`, `/api/admin` to `adminRoutes`, `/api/blog` to `blogRoutes` | `server.js`, `src/app.js` |
+| Mounting | `/` goes to `appRoutes`, `/api/admin/analytics` to `analyticsRoutes` (mounted before `/api/admin`), `/api/admin` to `adminRoutes`, `/api/blog` to `blogRoutes` | `server.js`, `src/app.js` |
 | Body format | JSON (`express.json`, 10 MB limit). `POST /api/blog/add` is the only `multipart/form-data` route | `server.js` |
 | Auth | `Authorization: Bearer <jwt>`. A raw token without the `Bearer ` prefix is also accepted | `src/middleware/auth.js` |
 | Global rate limit | 100 requests per minute per IP on everything under `/api` (`server.js` only; the test app has none) | `src/middleware/rateLimiter.js` (`apiLimiter`) |
@@ -21,8 +21,9 @@ Most write operations use `POST` with the id in the JSON body (`{ "id": "..." }`
 
 | Status | When | Body |
 |--------|------|------|
-| 400 | Validator rejected input | `{ success: false, message: "Validation failed", errors: [...] }` (blog and comment validators) |
+| 400 | Validator rejected input | `{ success: false, message: "Validation failed", errors: [...] }` (blog and comment validators). The view and analytics validators answer with a single `message` and no `errors` |
 | 401 | Missing, invalid or expired token on a protected route | `message`: `No token provided`, `Invalid token` or `Token expired` |
+| 403 | Valid token but the wrong role (`/api/admin/analytics*` only) | `message`: `Forbidden: insufficient permissions` |
 | 404 | Unknown route | `message`: `Route not found: <METHOD> <url>` |
 | 404 | Blog id is well formed but no document exists | `message`: `Blog not found` |
 | 429 | Rate limiter tripped | `message` from the limiter (see [auth-and-security.md](./auth-and-security.md#rate-limiting)); `RateLimit-*` headers are set |
@@ -93,6 +94,25 @@ Returns one post by id.
 
 This route does not check `isPublished`, so drafts can be read by anyone who knows the id. See [Known gaps](#known-gaps).
 
+### `POST /api/blog/view`
+
+Records one anonymous view of a published post. The client calls it once when an article page opens.
+
+| | |
+|-|-|
+| Auth | none |
+| Rate limit | `viewLimiter`: 30 per minute per IP, plus `apiLimiter` |
+| Validator | `validateViewInput` (`src/validators/viewValidator.js`) |
+| Body | `{ "blogId": "<ObjectId>" }` |
+| Controller | `viewController.recordView` |
+
+At most one view is stored per visitor, post and UTC day. The visitor is an HMAC of IP, user agent and day, so no raw IP or user agent is stored (see [auth-and-security.md](./auth-and-security.md#visitor-hashing-post-views)). A repeat call the same day still answers 200 and stores nothing. A failed write is logged and also answers 200.
+
+- 200 `{ success: true, message: "View recorded" }`
+- 400 `{ success: false, message: "A valid blogId is required" }` when `blogId` is missing, not a string or not a 24-character ObjectId
+- 404 `{ success: false, message: "Blog not found" }` when the post does not exist or is not published. Nothing is stored
+- 429 `Too many view requests. Please slow down.`
+
 ## Comments
 
 ### `POST /api/blog/add-comment`
@@ -142,7 +162,7 @@ Response 200:
 
 ## Admin
 
-All `/api/admin/*` routes except `/login` sit behind `auth` (`adminRouter.use(auth)` in `src/routes/adminRoutes.js`). No route checks `role`, so any active user can call them, including the seeded `author` account.
+All `/api/admin/*` routes except `/login` sit behind `auth` (`adminRouter.use(auth)` in `src/routes/adminRoutes.js`). No route checks `role`, so any active user can call them, including the seeded `author` account. The analytics routes below are the exception.
 
 ### `POST /api/admin/login`
 
@@ -202,6 +222,92 @@ All comments sorted by `createdAt` desc, with `blog` populated as the full post 
 | Controllers | `approveCommentById`, `unapproveCommentById`, `deleteCommentById` |
 
 Responses: 200 `{ success: true, message: "Comment approved successfully" | "Comment unapproved successfully" | "Comment deleted successfully" }`. The response is 200 even when no comment matches the id. A malformed id returns 500.
+
+When a comment matches, each of these also writes an `ActivityLog` entry (`comment.approve`, `comment.unapprove`, `comment.delete`). `POST /api/admin/login` (`login`) and `POST /api/blog/add`, `/delete`, `/publish`, `/unpublish` (`blog.create`, `blog.delete`, `blog.publish`, `blog.unpublish`) log the same way. A failed log write never fails the request.
+
+## Analytics (admin only)
+
+Both routes sit behind `auth` and `requireRole('admin')` (`src/routes/analyticsRoutes.js`). The router is mounted at `/api/admin/analytics` before `adminRouter`, so these paths never reach the admin router's blanket `auth`. Months and days are UTC.
+
+Common errors: 401 for a missing, invalid or expired token; 403 `{ success: false, message: "Forbidden: insufficient permissions" }` for a valid token whose `role` is not `admin` (for example the seeded author). The role is read from the JWT, not the database.
+
+### `GET /api/admin/analytics`
+
+| | |
+|-|-|
+| Auth | JWT, role `admin` |
+| Validator | `validateAnalyticsQuery` (`src/validators/analyticsValidator.js`) |
+| Query | `month`: `YYYY-MM`, optional. Default is the current UTC month. Allowed values are the current UTC month and the 11 before it |
+| Controller | `analyticsController.getAnalytics` |
+
+- 400 `month must be in YYYY-MM format` when `month` is not a string matching `YYYY-MM` (month `01` to `12`)
+- 400 `month must be within the current month and the 11 before it` when the format is valid but the month is outside that window
+- 200, flat envelope (example numbers are illustrative):
+
+```json
+{
+  "success": true,
+  "message": "Success",
+  "month": "2026-11",
+  "range": { "start": "2026-11-01T00:00:00.000Z", "end": "2026-12-01T00:00:00.000Z" },
+  "totals":   { "views": 812, "postsWritten": 3, "postsPublished": 3, "comments": 14, "commentsApproved": 9 },
+  "previous": { "month": "2026-10", "views": 640, "postsWritten": 4, "postsPublished": 4, "comments": 11, "commentsApproved": 8 },
+  "viewsByDay": [ { "day": "2026-11-01", "views": 27 } ],
+  "viewsByCategory": [ { "category": "Technology", "views": 310 } ],
+  "topPosts": [ { "_id": "...", "title": "...", "category": "Technology", "authorName": "Sarah Chen", "views": 58, "comments": 2 } ],
+  "forecast": {
+    "months": ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"],
+    "nextMonth": "2026-11",
+    "categories": [
+      { "category": "Technology", "posts": [1, 1, 0, 2, 1, 2], "views": [12, 20, 25, 40, 66, 90],
+        "forecastPosts": 2.1, "forecastViews": 101.4, "trend": "rising",
+        "reason": "Posts went from 0.7 to 1.7 per month and views rose 250% over the last 6 months." }
+    ]
+  },
+  "users": [
+    { "_id": "...", "name": "Admin", "email": "admin@quickblog.com", "role": "admin",
+      "logins": 9, "postsCreated": 1, "postsPublished": 1, "moderationActions": 4, "lastActiveAt": "2026-11-20T09:12:00.000Z" }
+  ]
+}
+```
+
+Field rules:
+
+- `totals` and `previous`: `views` counts `PostView` rows whose `day` falls in the month. `postsWritten` counts posts with `createdAt` in the month, and `postsPublished` those of them that are currently `isPublished` (there is no `publishedAt`, so this is an approximation). `comments` and `commentsApproved` are by comment `createdAt`.
+- `viewsByDay`: one entry per day of the month, zero-filled.
+- `viewsByCategory`: views descending, ties by category name.
+- `topPosts`: at most 10, by views descending. `comments` counts comments created in the month on that post. A post deleted since its views were recorded shows `title: "Deleted post"`, the category stored on the view and an empty `authorName`.
+- `forecast.months` are the 6 full months before the selected month; `nextMonth` equals the selected month. Every known category (all post categories plus any seen in views) gets an entry, sorted by name. `forecastPosts` and `forecastViews` come from a least-squares line over the 6 points, rounded to 1 decimal and never below 0. `trend` is `rising` or `falling` when the average relative slope of posts and views passes +10% or -10% of the series mean, otherwise `stable`. It is `insufficient` when fewer than 3 of the 6 months have posts or views. `reason` is a sentence built from the numbers (no AI).
+- `users`: every account, even with no activity, sorted by name. Counts are for the month. `moderationActions` is comment approve plus unapprove plus delete. `lastActiveAt` is the newest log entry ever, or `null`.
+
+### `GET /api/admin/analytics/activity`
+
+Merged feed of `ActivityLog` entries and reader comments (approved or not), newest first.
+
+| | |
+|-|-|
+| Auth | JWT, role `admin` |
+| Validator | `validateActivityQuery` |
+| Query | `page` (integer >= 1, default 1), `limit` (integer 1 to 50, default 20), `actor` (a user id or `reader`), `action` (`login`, `blog.create`, `blog.publish`, `blog.unpublish`, `blog.delete`, `comment.approve`, `comment.unapprove`, `comment.delete`, or `comment.create` for reader comments) |
+| Controller | `analyticsController.getActivity` |
+
+- 400 `page must be an integer >= 1 and limit an integer between 1 and 50`
+- 400 `actor must be a user id or "reader" and action a known action`
+- 200:
+
+```json
+{
+  "success": true, "message": "Success", "page": 1, "limit": 20, "total": 137,
+  "items": [
+    { "_id": "...", "kind": "activity", "action": "blog.publish", "actorId": "<userId>", "actorName": "Sarah Chen", "actorRole": "author",
+      "target": { "kind": "blog", "id": "...", "label": "Post title" }, "createdAt": "..." },
+    { "_id": "...", "kind": "comment", "action": "comment.create", "actorId": null, "actorName": "Emma L.", "actorRole": "reader",
+      "target": { "kind": "blog", "id": "...", "label": "Post title" }, "isApproved": false, "createdAt": "..." }
+  ]
+}
+```
+
+Empty `actor` or `action` values are ignored. `actor=reader` returns only comments; a user id as `actor`, or any `action` other than `comment.create`, returns only log entries; incompatible combinations return an empty page. Each source contributes its newest `page * limit` rows before the merge, so deep pages cost more. A reader comment whose post was deleted has `target.label: ""`.
 
 ## Blog management (authenticated)
 
@@ -280,6 +386,7 @@ Sends `prompt + " Generate a blog content for this topic in simple text format"`
 | GET | `/api/blog/:blogId` | – | – | – |
 | POST | `/api/blog/add-comment` | – | `commentLimiter` | `validateComment` |
 | POST | `/api/blog/comments` | – | – | – |
+| POST | `/api/blog/view` | – | `viewLimiter` | `validateViewInput` |
 | POST | `/api/blog/add` | JWT | – | Multer + `validateBlogInput` |
 | POST | `/api/blog/delete` | JWT | – | – |
 | POST | `/api/blog/publish` | JWT | – | – |
@@ -292,6 +399,8 @@ Sends `prompt + " Generate a blog content for this topic in simple text format"`
 | POST | `/api/admin/approve-comment` | JWT | – | – |
 | POST | `/api/admin/unapprove-comment` | JWT | – | – |
 | POST | `/api/admin/delete-comment` | JWT | – | – |
+| GET | `/api/admin/analytics` | JWT + role `admin` | – | `validateAnalyticsQuery` |
+| GET | `/api/admin/analytics/activity` | JWT + role `admin` | – | `validateActivityQuery` |
 | GET | `/uploads/*` | – | none (outside `/api`) | – |
 
 `apiLimiter` covers every `/api` row.
@@ -300,7 +409,7 @@ Sends `prompt + " Generate a blog content for this topic in simple text format"`
 
 - **Malformed ids return 500.** Mongoose `CastError` is not mapped to 400 or 404, and in development the response includes the stack trace (`errorHandler.js`). `tests/errorHandler.test.js` asserts the 500.
 - **Drafts are publicly readable.** `GET /api/blog/:blogId` does not filter on `isPublished`.
-- **No role checks.** `role` is in the JWT, but no middleware enforces it, so an `author` can moderate comments and delete any post.
+- **Role checks only on analytics.** `requireRole('admin')` guards `/api/admin/analytics*`. Every other protected route still ignores `role`, so an `author` can moderate comments and delete any post.
 - **No input validation** on `/api/admin/login`, `/api/blog/comments`, `/delete`, `/publish`, `/unpublish` or the comment moderation routes. Non-string or missing ids fall through to Mongoose.
 - **Comments are not checked against their post.** `add-comment` accepts any well-formed ObjectId, including deleted or unpublished posts.
 - **Moderation routes always return success,** even when nothing matched.

@@ -1,16 +1,18 @@
 # Data model
 
-Mongoose 8 models in `src/models/`. All three use `{ timestamps: true }`, so every document has `createdAt` and `updatedAt`. Collection names are Mongoose defaults: `users`, `blogs`, `comments`.
+Mongoose 8 models in `src/models/`. All five use `{ timestamps: true }`, so every document has `createdAt` and `updatedAt`. Collection names are Mongoose defaults: `users`, `blogs`, `comments`, `postviews`, `activitylogs`.
 
 ## Relations
 
 ```
 User 1 ──< Blog        Blog.author → User._id   (Blog.authorName is a denormalized copy of User.name)
 Blog 1 ──< Comment     Comment.blog → Blog._id
+Blog 1 ──< PostView    PostView.blog → Blog._id   (PostView.category is a copy of Blog.category)
+User 1 ──< ActivityLog ActivityLog.actor → User._id   (actorName / actorRole are copies)
 ```
 
 - `authorName` is copied from the JWT when a post is created (`blogController.addBlog`) and never updated afterwards.
-- Cascade on delete is done by hand in `blogController.deleteBlogById`. It deletes the post's comments.
+- Cascade on delete is done by hand in `blogController.deleteBlogById`. It deletes the post's comments. `PostView` rows and `ActivityLog` targets are kept on purpose, so analytics history survives a deleted post (the top-posts list then shows `Deleted post`).
 - No controller calls `populate('author')`. `adminController.getAllComments` populates `blog`.
 
 ## User (`src/models/User.js`)
@@ -60,6 +62,35 @@ Indexes declared in the schema: none. See [Database-level indexes and validators
 
 Indexes declared in the schema: none.
 
+## PostView (`src/models/PostView.js`)
+
+One row per unique view of a published post: one visitor, one post, one UTC day. Written by `POST /api/blog/view`, read only by the analytics aggregations.
+
+| Field | Type | Required | Default | Notes |
+|-------|------|----------|---------|-------|
+| `blog` | ObjectId → `Blog` | yes | – | |
+| `category` | String | yes | – | copy of the post's category at view time, so category charts survive a deleted post |
+| `visitorHash` | String | yes | – | HMAC-SHA256 hex of IP + user agent + day. Never a raw IP or user agent. See [auth-and-security.md](./auth-and-security.md#visitor-hashing-post-views) |
+| `day` | String | yes | – | UTC day `YYYY-MM-DD`, must match `/^\d{4}-\d{2}-\d{2}$/`. Monthly queries range over this string |
+
+Indexes declared in the schema: unique `{ blog: 1, visitorHash: 1, day: 1 }` (the de-duplication guard) and `{ createdAt: 1 }`.
+
+## ActivityLog (`src/models/ActivityLog.js`)
+
+Audit trail of admin-area actions. Written by `logActivity` (`src/helpers/activityLog.js`), which never throws.
+
+| Field | Type | Required | Default | Notes |
+|-------|------|----------|---------|-------|
+| `actor` | ObjectId → `User` | yes | – | |
+| `actorName` | String | yes | – | denormalized, like `Blog.authorName` |
+| `actorRole` | String | yes | – | role at the time of the action |
+| `action` | String | yes | – | enum `login`, `blog.create`, `blog.publish`, `blog.unpublish`, `blog.delete`, `comment.approve`, `comment.unapprove`, `comment.delete` |
+| `target.kind` | String | no | – | enum `blog`, `comment` |
+| `target.id` | ObjectId | no | – | not a reference: the target may be deleted |
+| `target.label` | String | no | – | post title, or the first 60 characters of the comment text (or author name) |
+
+Indexes declared in the schema: `{ createdAt: -1 }` and `{ actor: 1, createdAt: -1 }`.
+
 ## Database-level indexes and validators
 
 Indexes and collection validators come from two places outside Mongoose. They overlap, and they disagree in places.
@@ -75,6 +106,8 @@ Creates `users`, `blogs` and `comments` with `$jsonSchema` validators that mirro
 | comments | `{ blog: 1 }`, `{ createdAt: -1 }`, `{ blog: 1, createdAt: -1 }` |
 
 The tests run against `mongodb-memory-server`, which has none of these validators or indexes.
+
+`PostView` and `ActivityLog` are not in `init-db.sh`: it creates no `postviews` or `activitylogs` collection, validator or index. Their indexes come from the Mongoose schemas through autoIndex, which builds them when the models first connect. Nothing else (migration or script) creates them.
 
 ### `migrations/` (migrate-mongo)
 
@@ -95,4 +128,5 @@ Config: `migrations/migrate-mongo-config.cjs`. It uses `MONGODB_URI` (with a loc
 - **Init script and migration 1 would likely conflict.** Both create the same key patterns on `blogs`, the init script with default names and the migration with custom names. MongoDB rejects an identical key pattern under a different name, so migration 1 would probably fail on a database built by `init-db.sh`. Not run, because the migrations cannot load (see above).
 - **No schema-level indexes on Blog or Comment.** Databases not created through Docker (for example a hosted MongoDB) get no indexes on `comments.blog` or `blogs.createdAt` unless someone creates them by hand.
 - **`category` is unconstrained in the schema.** Any string is stored, while the seed and the client filters know only the four seeded categories.
+- **Analytics history starts at deploy.** `PostView` and `ActivityLog` have no data before the feature shipped (the seed adds synthetic rows for demos only), and nothing prunes old rows.
 - **`authorName` goes stale** if a user is renamed.
