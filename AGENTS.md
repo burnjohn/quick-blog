@@ -44,7 +44,7 @@ quick-blog/
 | Start API (:5001) | `cd server && npm run dev` (DB + nodemon) or `npm run server` (nodemon only) |
 | Start client (:5173) | `cd client && npm run dev` |
 | Re-seed demo data | `cd server && npm run seed` |
-| Tests | `npm test` in `client/` or `server/` |
+| Tests | `npm test` in `client/` or `server/`; `npm test` in the repo root runs both (server, then client) |
 | Lint / build client | `cd client && npm run lint && npm run build` |
 
 Seeded logins: `admin@quickblog.com` / `admin123` (admin), `sarah@quickblog.com` / `sarah123` (author).
