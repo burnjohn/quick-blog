@@ -3,10 +3,13 @@ import 'dotenv/config'
 import User from '../src/models/User.js'
 import Blog from '../src/models/Blog.js'
 import Comment from '../src/models/Comment.js'
+import PostView from '../src/models/PostView.js'
+import ActivityLog from '../src/models/ActivityLog.js'
 import dbLogger from '../src/utils/dbLogger.js'
 import { users } from '../fixtures/users.js'
 import { blogs } from '../fixtures/blogs.js'
 import { comments, commentConfig } from '../fixtures/comments.js'
+import { buildAnalyticsSeed } from '../fixtures/analytics.js'
 
 // Connect to database
 const connectDB = async () => {
@@ -36,6 +39,8 @@ const seedDatabase = async () => {
     await User.deleteMany({})
     await Blog.deleteMany({})
     await Comment.deleteMany({})
+    await PostView.deleteMany({})
+    await ActivityLog.deleteMany({})
     console.log('🗑️  Cleared existing data\n')
 
     const createdUsers = await User.create(users)
@@ -87,6 +92,7 @@ const seedDatabase = async () => {
       return template
     }
 
+    const createdComments = []
     let commentCount = 0
     for (let c = 0; c < targetComments; c++) {
       const blog = publishedBlogs[Math.floor(Math.random() * publishedBlogs.length)]
@@ -102,10 +108,23 @@ const seedDatabase = async () => {
         blog: blog._id,
         createdAt: commentCreatedAt
       })
+      createdComments.push(comment)
       dbLogger.logCreate('comments', comment)
       commentCount++
     }
     console.log(`✅ Created ${commentCount} comments\n`)
+
+    // Synthetic views and admin activity for the analytics page.
+    // collection.insertMany bypasses Mongoose timestamps, so createdAt is kept.
+    const { views, activities } = buildAnalyticsSeed({
+      blogs: createdBlogs,
+      users: createdUsers,
+      comments: createdComments
+    })
+    await PostView.collection.insertMany(views)
+    await ActivityLog.collection.insertMany(activities)
+    dbLogger.logEvent('SEED_ANALYTICS', `Created ${views.length} views, ${activities.length} activity entries`)
+    console.log(`✅ Created ${views.length} post views and ${activities.length} activity entries\n`)
 
     dbLogger.logEvent('SEED_COMPLETE', 'Database seeded successfully')
     console.log('🎉 Database seeded successfully!\n')
