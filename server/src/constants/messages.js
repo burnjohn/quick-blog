@@ -5,7 +5,8 @@ export const SUCCESS_MESSAGES = {
   COMMENT_ADDED: 'Comment added for review',
   COMMENT_APPROVED: 'Comment approved successfully',
   COMMENT_DELETED: 'Comment deleted successfully',
-  LOGIN_SUCCESS: 'Login successful'
+  LOGIN_SUCCESS: 'Login successful',
+  VIEW_RECORDED: 'View recorded'
 }
 
 export const ERROR_MESSAGES = {
@@ -14,6 +15,8 @@ export const ERROR_MESSAGES = {
   BLOG_NOT_FOUND: 'Blog not found',
   COMMENT_NOT_FOUND: 'Comment not found',
   UNAUTHORIZED: 'Unauthorized access',
+  FORBIDDEN: 'Forbidden: insufficient permissions',
+  INVALID_BLOG_ID: 'A valid blogId is required',
   SERVER_ERROR: 'Internal server error'
 }
 
