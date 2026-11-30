@@ -5,6 +5,7 @@ import Comment from '../models/Comment.js'
 import main from '../configs/gemini.js'
 import { transformBlogImage, transformBlogsImages } from '../utils/imageUrl.js'
 import { asyncHandler } from '../helpers/asyncHandler.js'
+import { logActivity, blogTarget } from '../helpers/activityLog.js'
 
 // Helper to get image URL from filename (relative path for storage)
 const getImagePath = (filename) => {
@@ -54,6 +55,8 @@ export const addBlog = asyncHandler(async (req, res) => {
     authorName: req.user.name
   })
 
+  await logActivity(req.user, 'blog.create', blogTarget(blog))
+
   res.status(201).json({ success: true, message: 'Blog added successfully', blog: transformBlogImage(blog, req) })
 })
 
@@ -94,6 +97,8 @@ export const deleteBlogById = asyncHandler(async (req, res) => {
   // Delete all comments associated with the blog
   await Comment.deleteMany({ blog: id })
 
+  await logActivity(req.user, 'blog.delete', blogTarget(blog))
+
   res.json({ success: true, message: 'Blog deleted successfully' })
 })
 
@@ -105,6 +110,7 @@ export const publishBlog = asyncHandler(async (req, res) => {
   }
   blog.isPublished = true
   await blog.save()
+  await logActivity(req.user, 'blog.publish', blogTarget(blog))
   res.json({ success: true, message: 'Blog published successfully' })
 })
 
@@ -116,6 +122,7 @@ export const unpublishBlog = asyncHandler(async (req, res) => {
   }
   blog.isPublished = false
   await blog.save()
+  await logActivity(req.user, 'blog.unpublish', blogTarget(blog))
   res.json({ success: true, message: 'Blog unpublished successfully' })
 })
 
