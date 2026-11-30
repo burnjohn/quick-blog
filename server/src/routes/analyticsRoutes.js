@@ -1,7 +1,7 @@
 import express from 'express'
 import { getActivity, getAnalytics } from '../controllers/analyticsController.js'
 import auth from '../middleware/auth.js'
-import { validateAnalyticsQuery } from '../validators/analyticsValidator.js'
+import { validateActivityQuery, validateAnalyticsQuery } from '../validators/analyticsValidator.js'
 import requireRole from '../middleware/requireRole.js'
 
 const analyticsRouter = express.Router()
@@ -10,6 +10,6 @@ const analyticsRouter = express.Router()
 analyticsRouter.use(auth, requireRole('admin'))
 
 analyticsRouter.get('/', validateAnalyticsQuery, getAnalytics)
-analyticsRouter.get('/activity', getActivity)
+analyticsRouter.get('/activity', validateActivityQuery, getActivity)
 
 export default analyticsRouter
