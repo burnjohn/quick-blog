@@ -17,6 +17,10 @@ export const ERROR_MESSAGES = {
   UNAUTHORIZED: 'Unauthorized access',
   FORBIDDEN: 'Forbidden: insufficient permissions',
   INVALID_BLOG_ID: 'A valid blogId is required',
+  INVALID_MONTH: 'month must be in YYYY-MM format',
+  MONTH_OUT_OF_RANGE: 'month must be within the current month and the 11 before it',
+  INVALID_PAGINATION: 'page must be an integer >= 1 and limit an integer between 1 and 50',
+  INVALID_ACTIVITY_FILTER: 'actor must be a user id or "reader" and action a known action',
   SERVER_ERROR: 'Internal server error'
 }
 
