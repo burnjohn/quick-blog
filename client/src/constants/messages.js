@@ -20,6 +20,8 @@ export const MESSAGES = {
   ERROR_ADD_COMMENT: 'Failed to add comment.',
   ERROR_DELETE_COMMENT: 'Failed to delete comment.',
   ERROR_LOGIN: 'Login failed. Please check your credentials.',
+  ERROR_FETCH_ANALYTICS: 'Failed to fetch analytics.',
+  ERROR_FETCH_ACTIVITY: 'Failed to fetch activity.',
   ERROR_UNAUTHORIZED: 'You are not authorized to perform this action.',
   
   // Validation messages

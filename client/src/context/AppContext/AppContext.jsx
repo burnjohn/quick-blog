@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { axios, blogApi } from '../../api'
 import toast from 'react-hot-toast'
 import { MESSAGES } from '../../constants/messages'
+import { getRoleFromToken } from '../../utils/tokenRole'
 
 const AppContext = createContext()
 
@@ -12,6 +13,7 @@ export const AppProvider = ({ children }) => {
   const [token, setToken] = useState(null)
   const [blogs, setBlogs] = useState([])
   const [input, setInput] = useState('')
+  const role = useMemo(() => getRoleFromToken(token), [token])
 
   const fetchBlogs = async () => {
     try {
@@ -39,6 +41,7 @@ export const AppProvider = ({ children }) => {
     axios,
     navigate,
     token,
+    role,
     setToken,
     blogs,
     setBlogs,
