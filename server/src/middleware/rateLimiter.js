@@ -24,6 +24,18 @@ export const commentLimiter = rateLimit({
   legacyHeaders: false
 })
 
+// Rate limiter for post view tracking - public write endpoint
+export const viewLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 30, // 30 view pings per minute per IP
+  message: {
+    success: false,
+    message: 'Too many view requests. Please slow down.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
 // Rate limiter for AI content generation - prevent abuse
 export const generateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
