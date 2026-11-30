@@ -40,6 +40,7 @@ describe('useAdminAnalytics', () => {
     adminApi.getAnalytics.mockRejectedValue({ response: { status: 403, data: { message: 'Forbidden' } } })
     const { result } = renderHook(() => useAdminAnalytics({ month: '2026-05' }))
     await waitFor(() => expect(result.current.error).toBe('Forbidden'))
+    expect(result.current.forbidden).toBe(true)
     expect(result.current.analytics).toBeNull()
     expect(toast.error).not.toHaveBeenCalled()
   })
