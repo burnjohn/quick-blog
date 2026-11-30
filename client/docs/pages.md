@@ -10,6 +10,7 @@ Routes are declared in `client/src/App.jsx`; paths live in `client/src/constants
 | `/admin/addBlog` | `ROUTES.ADMIN_ADD_BLOG` | `pages/admin/AddBlog/AddBlog.jsx` |
 | `/admin/listBlog` | `ROUTES.ADMIN_LIST_BLOG` | `pages/admin/ListBlog/ListBlog.jsx` |
 | `/admin/comments` | `ROUTES.ADMIN_COMMENTS` | `pages/admin/Comments/Comments.jsx` |
+| `/admin/analytics` | `ROUTES.ADMIN_ANALYTICS` | `pages/admin/Analytics/Analytics.jsx`, loaded with `React.lazy` inside `<Suspense fallback={<Loader />}>` |
 
 Global wrappers (`main.jsx`, `App.jsx`): `BrowserRouter` → `AppProvider` → `MotionConfig reducedMotion='user'` → `Toaster` (bottom-right, ink-bordered) + `Routes`. Quill's `quill.snow.css` is imported in `App.jsx`.
 
@@ -49,7 +50,7 @@ Hash links (`/#gallery` from the navbar or another page) are handled by an effec
 
 ## BlogDetail (`/blog/:id`)
 
-Data: `useBlog(id)`, `useComments(id)`, `blogs` from context (for related posts). `buildArticleOutline(blog.description)` (memoized) adds ids to every `h2` and returns the table of contents.
+Data: `useBlog(id)`, `useComments(id)`, `blogs` from context (for related posts). `useRecordView(blog)` sends one `POST /api/blog/view` once a published post has loaded (silent on failure, nothing for drafts); it renders nothing. `buildArticleOutline(blog.description)` (memoized) adds ids to every `h2` and returns the table of contents.
 
 States:
 
@@ -83,7 +84,7 @@ Top to bottom when loaded:
 | Content | Scrollable `<main>` with the animated outlet; scroll resets to top after each route change |
 | Announcements | `sr-only` `aria-live` region reads "{Page} page" on navigation |
 
-Navigation items (`components/admin/shared/Sidebar/navItems.js`): Dashboard, Add blogs, Blog lists, Comments.
+Navigation items (`components/admin/shared/Sidebar/navItems.js`): Dashboard, Add blogs, Blog lists, Comments, and Analytics (`roles: ['admin']`). `getNavItems(role)` filters the list for the sidebar and the drawer; `getNavLabel` (the live region) uses the full list.
 
 ## Dashboard (`/admin`)
 
@@ -123,12 +124,31 @@ Data: `useAdminComments()` (`GET /api/admin/comments`).
 1. **AdminPageHeader** "Moderation" / "Comments" with a **SegmentedControl** Approved / Not Approved (default "Not Approved") and counts.
 2. **AdminTable** (Details, Date, Actions) with `CommentTableItem` rows; the panel cross-fades when the filter changes. Approve moves a comment to the other tab; delete asks for confirmation (`window.confirm`).
 
+## Analytics (`/admin/analytics`)
+
+Spec: [`specs/admin/analytics.md`](../../specs/admin/analytics.md). The page is not exported from `pages/admin/index.js`; `App.jsx` imports it lazily so Recharts stays out of the public bundle. The page and `components/admin/analytics/` are likewise not re-exported from the `components/admin` barrel.
+
+Data: `role` and `token` from `AppContext`; `useAdminAnalytics({ month, enabled: role === 'admin' })` (`GET /api/admin/analytics`). The month lives in the URL (`?month=YYYY-MM`); a missing, malformed or out-of-window value is ignored and the server picks the current UTC month. Changing the month calls `setSearchParams({ month })`.
+
+States, in order:
+
+| State | Shown |
+|---|---|
+| No token and no role yet (token still being read from storage) | full-screen `Loader` |
+| Role is not `admin`, or the API answered `403` (`forbidden`) | `RestrictedNotice`, no month picker, no request for non-admins |
+| Request failed | `AnalyticsError` with `Try again` (`refetch`) |
+| Loading, or no data yet | `Loader` |
+| Loaded | the sections below |
+
+Top to bottom (inside `section-counter`): **AdminPageHeader** "Insights" / "Analytics" with `MonthPicker`, then numbered `AnalyticsSection`s: `Month` (`AnalyticsKpis`: Views, Posts written, Published, Comments), `Daily views` (`ViewsByDayChart`), `Views by category` (`CategoryViewsChart`), `Top posts` (`TopPostsTable`), `Topic forecast` (`TopicForecast`), `People` (`UserActivityTable`) and `Activity feed` (`ActivityFeed`, which has its own `useAdminActivity` request, filters and paging).
+
 ## Login (`/admin` without a token)
 
 `components/admin/auth/Login/Login.jsx`. Ink aside (logo, "Editor's desk · Vol. 1", "§ Restricted edition", "Write. Edit. Publish.", "Staff only" sticker) and the form panel ("Restricted area", "Admin Login", Email, Password, Login button). Calls `adminApi.login`; on success stores the token (`setToken` + `localStorage`) and toasts; the route then renders `Layout`.
 
 ## Known gaps
 
+- `Analytics` is not guarded by a route: an author who opens the URL sees the restricted card, and the server's `403` is the real protection.
 - No catch-all route: unknown paths render an empty page.
 - `BlogDetail` does not show a loading state for comments and does not pass `loading` to `CommentForm`.
 - Related posts come from the context list of published posts; if that list fails to load, "Read next" is empty.

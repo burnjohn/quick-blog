@@ -35,6 +35,9 @@ The same instance is exported as `axios` from `api/index.js` and exposed through
 | `commentApi.delete`, `approve` | `DELETE /api/comment/:id`, `PUT /api/comment/approve/:id` | Unused |
 | `adminApi.login(credentials)` | `POST /api/admin/login` | `Login` |
 | `adminApi.getStats`, `getBlogs`, `getComments` | `GET /api/admin/stats`, `/blogs`, `/comments` | Unused |
+| `blogApi.recordView(blogId)` | `POST /api/blog/view` `{ blogId }` | `useRecordView` |
+| `adminApi.getAnalytics(month?)` | `GET /api/admin/analytics`, `?month=YYYY-MM` only when given | `useAdminAnalytics` |
+| `adminApi.getActivity(params)` | `GET /api/admin/analytics/activity` with `page`, `limit`, `actor`, `action` | `useAdminActivity` |
 
 ## Core hooks (`client/src/hooks/core/`)
 
@@ -79,6 +82,8 @@ Same contract as `useApiMutation` without the confirm step; returns `{ execute, 
 | `useComments(blogId)` | `commentApi.getByBlogId` | `{ comments, loading, error, addComment, refetch }` | Own state; `addComment(data)` posts, toasts, refetches, returns `{ success }` |
 | `useAdminBlogs()` | `axios.get('/api/admin/blogs')` | `{ blogs, loading, error, refetch }` | |
 | `useAdminComments()` | `axios.get('/api/admin/comments')` | `{ comments, loading, error, refetch }` | |
+| `useAdminAnalytics({ month, enabled })` | `adminApi.getAnalytics` | `{ analytics, loading, error, forbidden, refetch }` | Built on `useApiQuery` with `dependencies: [month]`, no error toast. `forbidden` becomes `true` on an HTTP 403 so the page can show the restricted card. `enabled: false` skips the request (non-admins) |
+| `useAdminActivity({ page, limit, actor, action, enabled })` | `adminApi.getActivity` | `{ items, total, page, limit, loading, error, refetch }` | Defaults `page=1`, `limit=20`; empty `actor`/`action` are omitted; no error toast |
 | `useAdminDashboard()` | `axios.get('/api/admin/dashboard')` | `{ dashboardData, loading, error, refetch }` | Defaults to `{ blogs: 0, comments: 0, drafts: 0, blogsThisMonth: 0, publishedThisMonth: 0, recentBlogs: [] }` |
 
 ## Mutation hooks (`client/src/hooks/api/mutations/`)
@@ -88,6 +93,7 @@ Same contract as `useApiMutation` without the confirm step; returns `{ execute, 
 | `useCreateBlog()` | `createBlog(blogData, imageFile)` | `POST /api/blog/add`, `FormData` with `blog` (JSON string) and `image` | `isCreating`, `inProgress`, `error` |
 | `useBlogGenerator()` | `generateContent(prompt)`, `clearContent()` | `POST /api/blog/generate` `{ prompt }`; Markdown response parsed with `marked.parse` | `generatedContent`, `isGenerating`, `inProgress`, `error` |
 | `useBlogActions()` | `deleteBlog(id)` (confirm), `togglePublish(id, isPublished)` | `POST /api/blog/delete`, `/api/blog/publish`, `/api/blog/unpublish` with `{ id }` | `isDeleting`, `isToggling`, `inProgress`, `error` |
+| `useRecordView(blog)` | (effect) | `blogApi.recordView` via `useApiMutation({ showToast: false })` | Fires once per published blog id (a ref guards StrictMode's double effect); failures are ignored. Called by `BlogDetail` |
 | `useCommentActions()` | `approveComment(id)`, `deleteComment(id)` (confirm) | `POST /api/admin/approve-comment`, `/api/admin/delete-comment` with `{ id }` | `isApproving`, `isDeleting`, `inProgress`, `error` |
 
 All mutations resolve to the `useApiMutation` result shape, so callers check `result.success` and then call their `refetch` / `onUpdate`.
@@ -106,6 +112,7 @@ Provided in `main.jsx` inside `BrowserRouter`. `useAppContext()` throws outside 
 | Value | Meaning |
 |---|---|
 | `token`, `setToken` | Admin JWT; initialized from `localStorage.token` on mount. `App.jsx` switches `/admin` between `Layout` and `Login` on it |
+| `role` | `'admin'`, `'author'` or `null`: the `role` claim decoded from `token` by `utils/tokenRole.js` (`getRoleFromToken`, no signature check). It only drives the UI (sidebar item, Analytics page); the server enforces access |
 | `blogs`, `setBlogs`, `fetchBlogs` | Published posts from `blogApi.getAll()`, fetched once on mount (toasts on failure) |
 | `input`, `setInput` | Front-page search term (set by `SearchBar`, read by `Home` and `BlogList`) |
 | `axios` | The configured Axios instance |
@@ -115,9 +122,9 @@ Provided in `main.jsx` inside `BrowserRouter`. `useAppContext()` throws outside 
 
 | File | Contents |
 |---|---|
-| `constants/apiEndpoints.js` | `API_ENDPOINTS` paths (blog, comment, admin) |
-| `constants/messages.js` | `MESSAGES.SUCCESS_*`, `ERROR_*`, `VALIDATION_*`, `INFO_*` toast and UI strings |
-| `constants/routes.js` | `ROUTES`, `getBlogDetailPath(id)` |
+| `constants/apiEndpoints.js` | `API_ENDPOINTS` paths (blog, comment, admin), including `BLOG_VIEW`, `ADMIN_ANALYTICS` and `ADMIN_ANALYTICS_ACTIVITY` |
+| `constants/messages.js` | `MESSAGES.SUCCESS_*`, `ERROR_*`, `VALIDATION_*`, `INFO_*` toast and UI strings, plus `ERROR_FETCH_ANALYTICS`, `ERROR_FETCH_ACTIVITY` and the `ANALYTICS_*` copy (restricted, error, empty states, forecast note) |
+| `constants/routes.js` | `ROUTES` (including `ADMIN_ANALYTICS`), `getBlogDetailPath(id)` |
 | `constants/categories.js` | `BLOG_CATEGORIES = ['All', 'Technology', 'Startup', 'Lifestyle', 'Finance']` |
 
 ## Adding a hook
