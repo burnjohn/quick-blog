@@ -8,6 +8,8 @@ import {
   getViewsByDay
 } from '../helpers/analytics/monthlyStats.js'
 import { getCategorySeries } from '../helpers/analytics/categorySeries.js'
+import { getUserActivity } from '../helpers/analytics/userActivity.js'
+import { getActivityFeed } from '../helpers/analytics/activityFeed.js'
 import { forecastCategories } from '../helpers/analytics/forecast.js'
 
 /**
@@ -29,6 +31,8 @@ import { forecastCategories } from '../helpers/analytics/forecast.js'
  *     categories: [{ category, posts: [6 numbers], views: [6 numbers], forecastPosts, forecastViews,
  *                    trend: 'rising'|'falling'|'stable'|'insufficient', reason }]
  *   },
+ *   users: [{ _id, name, email, role, logins, postsCreated, postsPublished, moderationActions,
+ *             lastActiveAt: ISO | null }]   // all accounts (even with no activity), sorted by name
  * }
  */
 export const getAnalytics = asyncHandler(async (req, res) => {
@@ -37,13 +41,14 @@ export const getAnalytics = asyncHandler(async (req, res) => {
   const { start, end } = monthBounds(month)
   const forecastMonths = listMonths(prevMonth, 6)
 
-  const [totals, previousTotals, viewsByDay, viewsByCategory, topPosts, series] = await Promise.all([
+  const [totals, previousTotals, viewsByDay, viewsByCategory, topPosts, series, users] = await Promise.all([
     getMonthTotals(month),
     getMonthTotals(prevMonth),
     getViewsByDay(month),
     getViewsByCategory(month),
     getTopPosts(month),
-    getCategorySeries(forecastMonths)
+    getCategorySeries(forecastMonths),
+    getUserActivity(month)
   ])
 
   return sendSuccess(res, {
@@ -58,11 +63,21 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       months: forecastMonths,
       nextMonth: shiftMonth(forecastMonths.at(-1), 1),
       categories: forecastCategories({ months: forecastMonths, ...series })
-    }
+    },
+    users
   })
 })
 
-// Placeholder: filled in by the activity feed task.
+/**
+ * GET /api/admin/analytics/activity?page=1&limit=20&actor=<userId|reader>&action=<action|comment.create>
+ *
+ * Flat envelope: { success, message, page, limit, total, items }, newest first.
+ * item: { _id, kind: 'activity'|'comment', action, actorId|null, actorName,
+ *         actorRole: 'admin'|'author'|'reader', target: { kind, id, label }|null,
+ *         isApproved (comments only), createdAt }
+ * Reader comments appear as action 'comment.create' (target = the post), approved or not.
+ */
 export const getActivity = asyncHandler(async (req, res) => {
-  return sendSuccess(res, {})
+  const feed = await getActivityFeed(req.activityQuery)
+  return sendSuccess(res, feed)
 })
