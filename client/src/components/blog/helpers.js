@@ -1,4 +1,4 @@
-const WORDS_PER_MINUTE = 220
+const WORDS_PER_MINUTE = 200
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // Local copy so this module has no runtime deps (keeps formatter mocks in tests simple)
