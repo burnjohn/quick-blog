@@ -3,7 +3,7 @@ import { motion } from 'motion/react' // eslint-disable-line no-unused-vars
 import { formatDate, getInitials } from '../../../utils/formatters'
 import { EASE_EDITORIAL } from '../../ui/Reveal'
 import Sticker from '../../ui/Sticker'
-import { getReadingTime } from '../helpers'
+import { formatReadingTime } from '../helpers'
 
 const DEFAULT_AUTHOR = 'Michael Brown'
 
@@ -16,7 +16,6 @@ const rise = (delay) => ({
 /** `children` render at the start of the dateline row (e.g. a back link) */
 function BlogHeader({ blog, author, children }) {
   const byline = author ?? blog.authorName ?? DEFAULT_AUTHOR
-  const minutes = getReadingTime(blog.description)
 
   return (
     <header className='mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-14'>
@@ -45,13 +44,20 @@ function BlogHeader({ blog, author, children }) {
               {blog.subTitle}
             </motion.h2>
           )}
+
+          <motion.p
+            {...rise(0.2)}
+            className='mt-6 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted'
+          >
+            {formatReadingTime(blog.description)}
+          </motion.p>
         </div>
 
         <motion.div
           {...rise(0.25)}
           className='flex items-stretch gap-0 border border-ink bg-surface shadow-hard lg:col-span-3 lg:flex-col'
         >
-          <div className='flex flex-1 items-center gap-4 p-4 lg:border-b lg:border-ink'>
+          <div className='flex flex-1 items-center gap-4 p-4'>
             <span
               aria-hidden='true'
               className='flex h-12 w-12 shrink-0 items-center justify-center border border-ink bg-ink font-mono text-sm text-signal'
@@ -62,12 +68,6 @@ function BlogHeader({ blog, author, children }) {
               <span className='block text-ink-muted'>Written by</span>
               <span className='mt-1 block font-sans text-sm font-semibold normal-case tracking-normal text-ink'>{byline}</span>
             </div>
-          </div>
-          <div className='halftone flex shrink-0 flex-col justify-center border-l border-ink px-5 py-3 lg:border-l-0'>
-            <span className='self-start bg-signal font-mono text-3xl font-medium leading-none tabular-nums text-ink'>
-              {minutes}<span className='text-base'> min</span>
-            </span>
-            <span className='mt-1 self-start bg-signal font-mono text-[10px] uppercase tracking-[0.18em] text-ink'>Reading time</span>
           </div>
         </motion.div>
       </div>
