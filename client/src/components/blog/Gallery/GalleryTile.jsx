@@ -40,7 +40,7 @@ function GalleryTile({ blog, featured = false }) {
         )}>
           {title}
         </span>
-        <span className='mt-1.5 hidden font-mono text-[10px] uppercase tracking-[0.16em] text-signal sm:block'>
+        <span className='mt-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-signal'>
           {formatReadingTime(description)} →
         </span>
       </span>
