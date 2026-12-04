@@ -21,7 +21,7 @@ function ArchiveList({ blogs }) {
       <ol className='grid border-t-2 border-ink md:grid-cols-2 md:gap-x-12'>
         {blogs.map((blog, index) => (
           <Reveal as='li' key={blog._id} index={Math.floor(index / 2)} y={12} className='border-b border-ink'>
-            <Link to={getBlogDetailPath(blog._id)} className='group grid grid-cols-[1.75rem_5rem_minmax(0,1fr)] items-center gap-4 py-4 transition-colors hover:bg-surface sm:grid-cols-[2.5rem_6.5rem_minmax(0,1fr)] xl:grid-cols-[2.5rem_6.5rem_minmax(0,1fr)_auto]'>
+            <Link to={getBlogDetailPath(blog._id)} className='group grid grid-cols-[1.75rem_5rem_minmax(0,1fr)] items-center gap-4 py-4 transition-colors hover:bg-surface sm:grid-cols-[2.5rem_6.5rem_minmax(0,1fr)]'>
               <span className='pl-1 font-mono text-sm tabular-nums text-ink-muted transition-colors group-hover:text-ink sm:text-base'>
                 {padIndex(index)}
               </span>
@@ -38,11 +38,8 @@ function ArchiveList({ blogs }) {
                   {blog.title}
                 </span>
                 <span className='mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted group-hover:text-ink'>
-                  {blog.category} · {formatShortDate(blog.createdAt)}
+                  {blog.category} · {formatShortDate(blog.createdAt)} · {formatReadingTime(blog.description)}
                 </span>
-              </span>
-              <span className='hidden pr-2 font-mono text-[11px] uppercase tracking-[0.14em] whitespace-nowrap text-ink-muted group-hover:text-ink xl:block'>
-                {formatReadingTime(blog.description)}
               </span>
             </Link>
           </Reveal>

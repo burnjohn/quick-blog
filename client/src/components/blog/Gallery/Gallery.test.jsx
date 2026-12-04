@@ -31,6 +31,13 @@ describe('Gallery', () => {
     expect(screen.getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('shows "<n> min read" on every tile at every screen size', () => {
+    renderGallery()
+    const readingTimes = screen.getAllByText(/1 min read/)
+    expect(readingTimes).toHaveLength(3)
+    readingTimes.forEach((node) => expect(node.className).not.toMatch(/(^|\s)hidden(\s|$)/))
+  })
+
   it('renders nothing without posts', () => {
     const { container } = renderGallery([])
     expect(container).toBeEmptyDOMElement()
