@@ -34,7 +34,7 @@ Before adding a component, check `ui/` (public and admin) and `admin/shared/` (a
 
 ## `blog/`
 
-Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getReadingTime` / `formatReadingTime` (220 wpm), `padIndex`, `getIssueNumber`, `formatDateline`, `isPhotoCover` / `photosFirst` / `uniqueByImage` / `withPhotoLead`, `groupByCategory`, `pickLongReads`, `getRelatedPosts`, `filterBlogs`, `slugify`, `buildArticleOutline`.
+Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getReadingTime` / `formatReadingTime` (200 wpm, min 1), `padIndex`, `getIssueNumber`, `formatDateline`, `isPhotoCover` / `photosFirst` / `uniqueByImage` / `withPhotoLead`, `groupByCategory`, `pickLongReads`, `getRelatedPosts`, `filterBlogs`, `slugify`, `buildArticleOutline`.
 
 ### Front page sections
 
@@ -60,7 +60,7 @@ Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getRea
 
 | Component | Purpose | Key props | Used in |
 |---|---|---|---|
-| `BlogHeader` | Dateline row (slot for back link, category sticker, publish date), giant title, subtitle, byline + reading-time box | `blog`, `author` (falls back to `blog.authorName`, then `'Michael Brown'`), `children` | `BlogDetail` |
+| `BlogHeader` | Dateline row (slot for back link, category sticker, publish date), giant title, subtitle, `<n> min read` line, byline box | `blog`, `author` (falls back to `blog.authorName`, then `'Michael Brown'`), `children` | `BlogDetail` |
 | `BlogContent` | Cover figure + `.rich-text` body (via `dangerouslySetInnerHTML`); optional side rail | `image`, `title`, `content`, `children` (rail) | `BlogDetail` |
 | `ArticleAside` | Sticky rail: "§ In this story" contents with active section, plus `SocialShare` | `headings` (`{ id, text }[]` from `buildArticleOutline`) | `BlogDetail` |
 | `ArticleAside/useActiveHeading.js` | Returns the id of the last heading above 30% of the viewport | `ids` | `ArticleAside` |
