@@ -24,10 +24,10 @@ describe('BlogHeader', () => {
   });
 
   it('shows "<n> min read" under the title at 200 words per minute', () => {
-    const description = `<p>${Array.from({ length: 1000 }, () => 'word').join(' ')}</p>`;
+    const description = `<p>${Array.from({ length: 1300 }, () => 'word').join(' ')}</p>`;
     render(<BlogHeader blog={{ ...mockBlog, description }} />);
 
-    const readingTime = screen.getByText('5 min read');
+    const readingTime = screen.getByText('7 min read');
     const title = screen.getByRole('heading', { level: 1, name: 'Test Blog' });
     expect(title.compareDocumentPosition(readingTime) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
