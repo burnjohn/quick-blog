@@ -35,4 +35,15 @@ describe('BlogCard', () => {
     await user.click(screen.getByText('Test Blog Title'));
     expect(mockNavigate).toHaveBeenCalledWith('/blog/123');
   });
+
+  it('shows the reading time as "<n> min read" (200 words per minute)', () => {
+    const description = `<p>${Array.from({ length: 1000 }, () => 'word').join(' ')}</p>`;
+    render(
+      <MemoryRouter>
+        <BlogCard blog={{ ...mockBlog, description }} index={0} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/5 min read/)).toBeInTheDocument();
+  });
 });
