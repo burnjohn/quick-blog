@@ -23,6 +23,33 @@ describe('BlogHeader', () => {
     expect(screen.getByText('A great subtitle')).toBeInTheDocument();
   });
 
+  it('shows "<n> min read" under the title at 200 words per minute', () => {
+    const description = `<p>${Array.from({ length: 1000 }, () => 'word').join(' ')}</p>`;
+    render(<BlogHeader blog={{ ...mockBlog, description }} />);
+
+    const readingTime = screen.getByText('5 min read');
+    const title = screen.getByRole('heading', { level: 1, name: 'Test Blog' });
+    expect(title.compareDocumentPosition(readingTime) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('places the reading time after the subtitle and before the byline', () => {
+    render(<BlogHeader blog={{ ...mockBlog, subTitle: 'A great subtitle', description: '<p>short</p>' }} />);
+
+    const readingTime = screen.getByText('1 min read');
+    const subtitle = screen.getByRole('heading', { level: 2, name: 'A great subtitle' });
+    const byline = screen.getByText('Written by');
+    expect(subtitle.compareDocumentPosition(readingTime) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(readingTime.compareDocumentPosition(byline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('no longer shows the reading time in the byline box', () => {
+    render(<BlogHeader blog={{ ...mockBlog, description: '<p>short</p>' }} />);
+
+    expect(screen.queryByText('Reading time')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+\s*min$/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/min read/)).toHaveLength(1);
+  });
+
   it('omits subtitle when absent', () => {
     const { container } = render(<BlogHeader blog={mockBlog} />);
 
