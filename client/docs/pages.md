@@ -65,7 +65,7 @@ Top to bottom when loaded:
 2. **Navbar**.
 3. `PageTransition` keyed by `id`:
    1. `<article>`:
-      - **BlogHeader**: dateline row with "← Front page" link, category sticker, "Published on {date}"; title; subtitle (if any); byline and reading-time box.
+      - **BlogHeader**: dateline row with "← Front page" link, category sticker, "Published on {date}"; title; subtitle (if any); `<n> min read` line; byline box.
       - **BlogContent**: cover image, then a 12-column grid with the **ArticleAside** rail (3 cols, sticky on `lg`: "§ In this story" contents with the active section highlighted, then **SocialShare**) and the `.rich-text` body (cols 5–12).
    2. A `section-counter` wrapper:
       - **Discussion** (`aria-label='Discussion'`): `CommentList` (7 cols) and a sticky `CommentForm` (5 cols). Comments come from `POST /api/blog/comments`, which returns approved comments only (newest first); a new comment appears after an admin approves it.

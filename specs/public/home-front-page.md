@@ -1,5 +1,5 @@
 # Spec: Home front page
-**Spec ID:** SPEC-HOME-1   **Status:** As-built (chore/editorial-redesign-docs, 2026-11-20)
+**Spec ID:** SPEC-HOME-1   **Status:** As-built (jarvis/T-25, 2026-12-04)
 **Code:** `client/src/pages/public/Home/Home.jsx`, `client/src/context/AppContext/AppContext.jsx`, `client/src/components/layout/{Navbar,Footer,SectionHeading,PageTransition}/**`, `client/src/components/forms/{Header,SearchBar}/**`, `client/src/components/blog/{FrontCover,BlogList,BlogGrid,BlogCard,CategoryFilter,Gallery,CategoryDesks,EditorsPicks,ArchiveList}/**`, `client/src/components/blog/helpers.js`, `client/src/components/ui/Reveal/**`, `client/src/constants/categories.js`, `client/src/index.css` (section counter, reduced motion), `server/src/controllers/blogController.js` (`getAllBlogs`), `server/src/utils/imageUrl.js`
 
 ## Summary
@@ -83,7 +83,7 @@ The front page (`/`) is laid out like a newspaper edition: a masthead with searc
 | AC-HOME-27 | IF the cover list is empty THEN FrontCover SHALL render nothing. |
 | AC-HOME-28 | THE first cover story SHALL be a link to `/blog/<id>` showing the cover image (`alt` = title, `fetchPriority="high"`, zooming from 1.08 to 1 over 1.4 s), a `★ Cover story` sticker, the category, a `<time>` with the short date, `· <n> min read`, the title as `h2`, and (from `sm` up) `subTitle` or, if that is missing, the first 150 characters of the description with tags removed. |
 | AC-HOME-29 | WHEN there are 2 or more cover stories THE lead SHALL take 7 of 12 columns on `lg` and the rest SHALL appear in a rail headed `Also on the cover` with a count padded to two digits (e.g. `04`). Each brief SHALL link to its post and show a 4:3 thumbnail (`alt` = title), `<category> · <n> min read`, the title clamped to 3 lines, and (from `sm` up) the short date. WHEN there is only 1 cover story the lead SHALL span the full width. |
-| AC-HOME-30 | THE reading time SHALL be `max(1, round(words / 220))` minutes, where words are counted in the description after tags are removed, and shown as `<n> min read`. |
+| AC-HOME-30 | THE reading time SHALL be `max(1, round(words / 200))` minutes (200 words per minute, rounded to the nearest minute, at least 1; an empty description reads `1 min read`), where words are counted in the description after tags are removed, and shown as `<n> min read`. |
 
 ### Latest stories (search and category filter)
 | ID | Requirement |
@@ -103,7 +103,7 @@ The front page (`/`) is laid out like a newspaper edition: a masthead with searc
 | AC-HOME-39 | THE Gallery (`id="gallery"`) SHALL have the kicker `Gallery`, the title `In pictures` and the text `The edition through its covers. Pick a desk to narrow it down.` It SHALL render nothing IF it receives no posts. |
 | AC-HOME-40 | THE Gallery tiles SHALL be built from the posts not on the cover, newest first: filtered by the gallery's own category, photo covers first, skipping any post with no image or with an image already used, and capped at 7. |
 | AC-HOME-41 | THE gallery filter SHALL be a separate CategoryFilter with `aria-label="Filter gallery by category"`, default `All`, and the same five categories as AC-HOME-35. The tile list SHALL be `aria-live="polite"`. |
-| AC-HOME-42 | THE tiles SHALL follow a bento layout: on `lg`, 4 columns with tile 0 at 2×2, tile 2 at 1×2, tile 4 at 2×1 and the rest 1×1; below `lg`, 2 columns. Each tile SHALL link to its post with a lazy-loaded image (`alt` = title), a category sticker, the title, and (from `sm` up) `<n> min read →`. |
+| AC-HOME-42 | THE tiles SHALL follow a bento layout: on `lg`, 4 columns with tile 0 at 2×2, tile 2 at 1×2, tile 4 at 2×1 and the rest 1×1; below `lg`, 2 columns. Each tile SHALL link to its post with a lazy-loaded image (`alt` = title), a category sticker, the title, and `<n> min read →` at every screen size. |
 | AC-HOME-43 | ON devices that support hover THE tile caption SHALL stay hidden until the tile is hovered or focused; ON devices without hover it SHALL always be visible. |
 
 ### Category desks ("By the desk")
@@ -112,7 +112,7 @@ The front page (`/`) is laid out like a newspaper edition: a masthead with searc
 | AC-HOME-44 | THE section (`id="desks"`) SHALL have the kicker `The desks`, the title `By the desk` and the text `Every beat we cover: a lead picture up top, the latest headlines below.` |
 | AC-HOME-45 | THE SYSTEM SHALL render one panel per category, in the order `Technology`, `Startup`, `Lifestyle`, `Finance`, built from posts not on the cover. It SHALL skip categories with no such posts and render nothing IF all are empty. |
 | AC-HOME-46 | EACH panel (`article id="desk-<slug>"`) SHALL show the category as an `h3` and a sticker `<total> story`/`<total> stories`, where the total counts every post in the category, cover stories included. |
-| AC-HOME-47 | EACH panel's lead SHALL be its first post with a photo cover, falling back to its newest post. The lead SHALL show a 16:9 image (`alt` = title), `Desk lead · <short date> · <n> min read` and the title. Up to 3 more posts SHALL follow as headline links with a 56 px square thumbnail and the short date. |
+| AC-HOME-47 | EACH panel's lead SHALL be its first post with a photo cover, falling back to its newest post. The lead SHALL show a 16:9 image (`alt` = title), `Desk lead · <short date> · <n> min read` and the title. Up to 3 more posts SHALL follow as headline links with a 56 px square thumbnail and `<short date> · <n> min read`. |
 
 ### Editor's picks ("Worth the evening")
 | ID | Requirement |
@@ -124,7 +124,7 @@ The front page (`/`) is laid out like a newspaper edition: a masthead with searc
 | ID | Requirement |
 |----|-------------|
 | AC-HOME-50 | THE archive SHALL be the posts not on the cover, oldest first, capped at 8. |
-| AC-HOME-51 | THE section (`id="archive"`) SHALL have the kicker `From the archive`, the title `Still worth reading` and the text `Oldest first · <N> entries`, with an ordered list, 2 columns from `md` up. Each row SHALL link to its post and show a padded index (`01`…), a 4:3 thumbnail (`alt` = title, 35 % grayscale until hover), the title clamped to 2 lines, `<category> · <short date>`, and (from `xl` up) `<n> min read`. |
+| AC-HOME-51 | THE section (`id="archive"`) SHALL have the kicker `From the archive`, the title `Still worth reading` and the text `Oldest first · <N> entries`, with an ordered list, 2 columns from `md` up. Each row SHALL link to its post and show a padded index (`01`…), a 4:3 thumbnail (`alt` = title, 35 % grayscale until hover), the title clamped to 2 lines, and `<category> · <short date> · <n> min read` at every screen size. |
 
 ### Footer
 | ID | Requirement |
