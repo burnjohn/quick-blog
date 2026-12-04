@@ -38,7 +38,7 @@ function ArchiveList({ blogs }) {
                   {blog.title}
                 </span>
                 <span className='mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted group-hover:text-ink'>
-                  {blog.category} · {formatShortDate(blog.createdAt)} · {formatReadingTime(blog.description)}
+                  {blog.category} · {formatShortDate(blog.createdAt)} · <span className='whitespace-nowrap'>{formatReadingTime(blog.description)}</span>
                 </span>
               </span>
             </Link>
