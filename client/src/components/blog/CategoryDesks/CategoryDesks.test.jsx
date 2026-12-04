@@ -7,7 +7,7 @@ const words = (n) => `<p>${Array.from({ length: n }, () => 'word').join(' ')}</p
 
 // Newest first, all in one desk: the photo post leads, the others become headline links
 const blogs = [
-  { _id: '1', title: 'Desk lead story', category: 'Technology', image: '/lead.png', createdAt: '2026-03-03T00:00:00Z', description: words(1000) },
+  { _id: '1', title: 'Desk lead story', category: 'Technology', image: '/lead.png', createdAt: '2026-03-03T00:00:00Z', description: words(1100) },
   { _id: '2', title: 'Second headline', category: 'Technology', image: '/two.svg', createdAt: '2026-03-02T00:00:00Z', description: words(1300) },
   { _id: '3', title: 'Third headline', category: 'Technology', image: '/three.svg', createdAt: '2026-03-01T00:00:00Z', description: words(20) },
 ]
@@ -18,7 +18,7 @@ describe('CategoryDesks', () => {
   it('shows the reading time on the desk lead', () => {
     renderDesks()
     const lead = screen.getByRole('link', { name: /Desk lead story/ })
-    expect(within(lead).getByText(/Desk lead · .* · 5 min read/)).toBeInTheDocument()
+    expect(within(lead).getByText(/Desk lead · .* · 6 min read/)).toBeInTheDocument()
   })
 
   it('shows "<short date> · <n> min read" on every headline link', () => {
