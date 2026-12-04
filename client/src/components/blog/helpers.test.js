@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { isPhotoCover, photosFirst, uniqueByImage, withPhotoLead } from './helpers'
+import {
+  countWords,
+  formatReadingTime,
+  getReadingTime,
+  isPhotoCover,
+  photosFirst,
+  uniqueByImage,
+  withPhotoLead
+} from './helpers'
 
 const svg = (id) => ({ _id: id, image: `http://x/uploads/seed/cover_${id}.svg` })
 const photo = (id, ext = 'png') => ({ _id: id, image: `http://x/uploads/seed/blog_pic_${id}.${ext}` })
@@ -53,5 +61,42 @@ describe('uniqueByImage', () => {
       { _id: '4', image: '' },
     ])
     expect(result.map((b) => b._id)).toEqual(['1', '2'])
+  })
+})
+
+const words = (n) => `<p>${Array.from({ length: n }, () => 'word').join(' ')}</p>`
+
+describe('countWords', () => {
+  it('counts words after removing HTML tags and attributes', () => {
+    expect(countWords('<h2 class="lead title">Two words</h2><p>and <a href="https://x.y/z">three more</a></p>')).toBe(5)
+  })
+
+  it.each([[''], [undefined], [null], ['<p> </p>']])('returns 0 for %j', (html) => {
+    expect(countWords(html)).toBe(0)
+  })
+})
+
+describe('getReadingTime', () => {
+  it.each([
+    [1000, 5],
+    [1300, 7],
+    [1100, 6], // 5.5 rounds up
+    [1090, 5], // 5.45 rounds down
+    [300, 2], // 1.5 rounds up
+    [99, 1], // under a minute still reads 1
+    [1, 1],
+  ])('%i words → %i min (200 wpm)', (count, minutes) => {
+    expect(getReadingTime(words(count))).toBe(minutes)
+  })
+
+  it.each([[''], [undefined], ['<p></p>']])('returns the 1-minute minimum for an empty body (%j)', (html) => {
+    expect(getReadingTime(html)).toBe(1)
+  })
+})
+
+describe('formatReadingTime', () => {
+  it('formats minutes as "<n> min read"', () => {
+    expect(formatReadingTime(words(1000))).toBe('5 min read')
+    expect(formatReadingTime('')).toBe('1 min read')
   })
 })
