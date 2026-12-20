@@ -11,7 +11,7 @@ const CAPTION_HIDDEN_ON_HOVER_DEVICES =
 
 /** Image-first gallery tile; the tile's box (grid cell) sets the size, the photo fills it */
 function GalleryTile({ blog, featured = false }) {
-  const { _id, title, category, image, description } = blog
+  const { _id, title, category, image } = blog
 
   return (
     <Link
@@ -41,7 +41,7 @@ function GalleryTile({ blog, featured = false }) {
           {title}
         </span>
         <span className='mt-1.5 hidden font-mono text-[10px] uppercase tracking-[0.16em] text-signal sm:block'>
-          {formatReadingTime(description)} →
+          {formatReadingTime(blog.readingTime)} →
         </span>
       </span>
     </Link>

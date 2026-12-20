@@ -40,7 +40,7 @@ A rejected type raises `Error('Invalid file type. Only JPEG, PNG, GIF, and WebP 
 |----------|-----------|
 | `getServerBaseUrl(req)` | `process.env.SERVER_URL` if set, otherwise `${req.protocol}://${req.get('host')}` |
 | `toFullImageUrl(path, req)` | returns a falsy path unchanged; returns `http://`/`https://` URLs unchanged; otherwise prefixes the base URL |
-| `transformBlogImage(blog, req)` | calls `toObject()` on Mongoose docs, then replaces `image` |
+| `transformBlogImage(blog, req)` | calls `toObject()` on Mongoose docs, then replaces `image` and adds `readingTime` (`helpers/readingTime.js`) |
 | `transformBlogsImages(blogs, req)` | maps the above |
 
 These run in `getAllBlogs`, `getBlogById`, `addBlog`, `getAllBlogsAdmin`, `getDashboard` (recent posts) and `getAllComments` (populated blog).

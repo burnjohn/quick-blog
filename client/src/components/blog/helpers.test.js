@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { isPhotoCover, photosFirst, uniqueByImage, withPhotoLead } from './helpers'
+import * as helpers from './helpers'
+import { formatReadingTime, isPhotoCover, photosFirst, uniqueByImage, withPhotoLead } from './helpers'
 
 const svg = (id) => ({ _id: id, image: `http://x/uploads/seed/cover_${id}.svg` })
 const photo = (id, ext = 'png') => ({ _id: id, image: `http://x/uploads/seed/blog_pic_${id}.${ext}` })
@@ -53,5 +54,15 @@ describe('uniqueByImage', () => {
       { _id: '4', image: '' },
     ])
     expect(result.map((b) => b._id)).toEqual(['1', '2'])
+  })
+})
+
+describe('formatReadingTime', () => {
+  it('formats the server minutes without recomputing them', () => {
+    expect(formatReadingTime(3)).toBe('3 min read')
+  })
+
+  it('has no client-side words-per-minute calculation', () => {
+    expect(helpers).not.toHaveProperty('getReadingTime')
   })
 })

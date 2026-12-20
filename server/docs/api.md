@@ -69,13 +69,18 @@ Response 200:
       "_id": "...", "title": "...", "subTitle": "...", "description": "<p>HTML…</p>",
       "category": "Lifestyle", "author": "<userId>", "authorName": "Michael Brown",
       "image": "http://localhost:5001/uploads/seed/photos/<slug>.jpg",
-      "isPublished": true, "createdAt": "...", "updatedAt": "...", "__v": 0
+      "isPublished": true, "createdAt": "...", "updatedAt": "...", "__v": 0,
+      "readingTime": 3
     }
   ]
 }
 ```
 
 `description` is the full HTML body. Clients that render cards build their own excerpt.
+
+`readingTime` is the estimated reading time in whole minutes: `max(1, ceil(words / 200))`, where words are the
+whitespace-separated tokens of `description` with HTML tags removed. It is not stored; `transformBlogImage`
+(`utils/imageUrl.js`, helper `helpers/readingTime.js`) adds it to every post in a response, so admin responses carry it too.
 
 ### `GET /api/blog/:blogId`
 

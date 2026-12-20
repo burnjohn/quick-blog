@@ -6,7 +6,7 @@ import { formatReadingTime } from '../helpers'
 
 /** Secondary cover story: 4:3 photo thumbnail beside a compact headline */
 function CoverBrief({ blog }) {
-  const { _id, title, description, category, image, createdAt } = blog
+  const { _id, title, category, image, createdAt } = blog
 
   return (
     <Link
@@ -22,7 +22,7 @@ function CoverBrief({ blog }) {
       </span>
       <span className='min-w-0'>
         <span className='block font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted sm:text-[11px]'>
-          <span className='text-ink'>{category}</span> · {formatReadingTime(description)}
+          <span className='text-ink'>{category}</span> · {formatReadingTime(blog.readingTime)}
         </span>
         <span className='mt-1 line-clamp-3 font-serif text-lg font-semibold leading-[1.15] tracking-tight text-ink decoration-signal decoration-[3px] underline-offset-4 group-hover:underline sm:text-xl'>
           {title}

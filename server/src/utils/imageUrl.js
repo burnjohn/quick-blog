@@ -1,3 +1,5 @@
+import { getReadingTime } from '../helpers/readingTime.js'
+
 // Get server base URL from environment or construct from request
 export const getServerBaseUrl = (req) => {
   // Use environment variable if set, otherwise construct from request
@@ -24,7 +26,8 @@ export const transformBlogImage = (blog, req) => {
   const blogObj = blog.toObject ? blog.toObject() : blog
   return {
     ...blogObj,
-    image: toFullImageUrl(blogObj.image, req)
+    image: toFullImageUrl(blogObj.image, req),
+    readingTime: getReadingTime(blogObj.description)
   }
 }
 
