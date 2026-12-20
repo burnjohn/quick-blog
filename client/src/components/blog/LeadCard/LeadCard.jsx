@@ -54,7 +54,7 @@ function LeadCard({ blog }) {
         <div className='flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.16em]'>
           <span className='border border-signal px-2 py-0.5 text-signal'>{category}</span>
           {createdAt && <time dateTime={createdAt} className='text-paper/60'>{formatDate(createdAt)}</time>}
-          <span aria-hidden='true' className='text-paper/60'>· {formatReadingTime(description)}</span>
+          <span aria-hidden='true' className='text-paper/60'>· {formatReadingTime(blog.readingTime)}</span>
         </div>
 
         <h2 className='mt-5 font-serif text-4xl font-semibold leading-[1] tracking-tight decoration-signal decoration-4 underline-offset-[6px] group-hover:underline sm:text-5xl lg:text-6xl'>

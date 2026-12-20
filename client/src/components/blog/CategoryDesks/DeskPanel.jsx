@@ -37,7 +37,7 @@ function DeskPanel({ category, posts, total = posts.length }) {
           />
         </span>
         <span className='mt-4 block font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted'>
-          Desk lead · {formatShortDate(top.createdAt)} · {formatReadingTime(top.description)}
+          Desk lead · {formatShortDate(top.createdAt)} · {formatReadingTime(top.readingTime)}
         </span>
         <span className='mt-2 block font-serif text-2xl font-semibold leading-tight tracking-tight text-ink decoration-signal decoration-[3px] underline-offset-4 group-hover:underline sm:text-3xl'>
           {top.title}

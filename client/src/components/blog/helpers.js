@@ -1,4 +1,3 @@
-const WORDS_PER_MINUTE = 220
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // Local copy so this module has no runtime deps (keeps formatter mocks in tests simple)
@@ -15,9 +14,8 @@ export const countWords = (html) => {
   return text ? text.split(/\s+/).length : 0
 }
 
-export const getReadingTime = (html) => Math.max(1, Math.round(countWords(html) / WORDS_PER_MINUTE))
-
-export const formatReadingTime = (html) => `${getReadingTime(html)} min read`
+/** `minutes` is the server-computed `blog.readingTime` */
+export const formatReadingTime = (minutes) => `${minutes} min read`
 
 export const padIndex = (index) => String(index + 1).padStart(2, '0')
 
