@@ -5,6 +5,7 @@ import BlogHeader from './BlogHeader'
 
 vi.mock('../../utils/formatters', () => ({
   formatDate: vi.fn((date) => `Formatted: ${date}`),
+  formatNumber: vi.fn((n) => String(n ?? 0)),
   getInitials: vi.fn(() => 'MB')
 }))
 
