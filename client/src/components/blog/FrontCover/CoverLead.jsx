@@ -38,7 +38,7 @@ function CoverLead({ blog }) {
         <p className='flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.16em]'>
           <span className='border border-signal px-2 py-0.5 text-signal'>{category}</span>
           {createdAt && <time dateTime={createdAt} className='text-paper/75'>{formatShortDate(createdAt)}</time>}
-          <span className='text-paper/75'>· {formatReadingTime(description)}</span>
+          <span className='text-paper/75'>· {formatReadingTime(blog.readingTime)}</span>
         </p>
         <h2 className='mt-4 max-w-3xl font-serif text-[2.15rem] font-semibold leading-[1] tracking-tight decoration-signal decoration-4 underline-offset-[6px] group-hover:underline sm:text-5xl lg:text-[3.5rem]'>
           {title}

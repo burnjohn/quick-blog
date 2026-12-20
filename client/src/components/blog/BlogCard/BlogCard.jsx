@@ -45,7 +45,7 @@ function BlogCard({ blog, index }) {
             {createdAt && <span className='text-ink-muted'> · {formatShortDate(createdAt)}</span>}
           </span>
           <span aria-hidden='true' className='inline-flex items-center gap-2 text-ink-muted'>
-            {formatReadingTime(description)}
+            {formatReadingTime(blog.readingTime)}
             <span className='text-ink transition-transform duration-200 group-hover:translate-x-1'>→</span>
           </span>
         </span>

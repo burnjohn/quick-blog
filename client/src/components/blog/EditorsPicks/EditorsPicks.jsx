@@ -55,7 +55,7 @@ function EditorsPicks({ picks }) {
                     </span>
                   </span>
                   <p className='mt-10 font-mono text-[11px] uppercase tracking-[0.18em] text-signal'>
-                    § {blog.category} · {formatReadingTime(blog.description)}
+                    § {blog.category} · {formatReadingTime(blog.readingTime)}
                   </p>
                   <h3 className='mt-3 font-serif text-2xl font-semibold leading-[1.05] tracking-tight decoration-signal decoration-[3px] underline-offset-4 group-hover:underline lg:text-3xl'>
                     {blog.title}

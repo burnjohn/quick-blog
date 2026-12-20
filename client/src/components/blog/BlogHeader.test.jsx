@@ -12,7 +12,8 @@ describe('BlogHeader', () => {
   const defaultBlog = {
     title: 'My First Post',
     createdAt: '2025-01-15T10:00:00.000Z',
-    subTitle: null
+    subTitle: null,
+    readingTime: 7
   }
 
   beforeEach(() => {
@@ -58,5 +59,11 @@ describe('BlogHeader', () => {
 
     expect(screen.getByText('Jane Doe')).toBeInTheDocument()
     expect(screen.queryByText('Michael Brown')).not.toBeInTheDocument()
+  })
+
+  it('shows the server reading time as "N min read"', () => {
+    render(<BlogHeader blog={defaultBlog} />)
+
+    expect(screen.getByText(/min read/).parentElement).toHaveTextContent('7 min read')
   })
 })

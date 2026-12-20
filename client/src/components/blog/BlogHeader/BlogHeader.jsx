@@ -3,7 +3,6 @@ import { motion } from 'motion/react' // eslint-disable-line no-unused-vars
 import { formatDate, getInitials } from '../../../utils/formatters'
 import { EASE_EDITORIAL } from '../../ui/Reveal'
 import Sticker from '../../ui/Sticker'
-import { getReadingTime } from '../helpers'
 
 const DEFAULT_AUTHOR = 'Michael Brown'
 
@@ -16,7 +15,6 @@ const rise = (delay) => ({
 /** `children` render at the start of the dateline row (e.g. a back link) */
 function BlogHeader({ blog, author, children }) {
   const byline = author ?? blog.authorName ?? DEFAULT_AUTHOR
-  const minutes = getReadingTime(blog.description)
 
   return (
     <header className='mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-14'>
@@ -65,7 +63,7 @@ function BlogHeader({ blog, author, children }) {
           </div>
           <div className='halftone flex shrink-0 flex-col justify-center border-l border-ink px-5 py-3 lg:border-l-0'>
             <span className='self-start bg-signal font-mono text-3xl font-medium leading-none tabular-nums text-ink'>
-              {minutes}<span className='text-base'> min</span>
+              {blog.readingTime}<span className='text-base'> min read</span>
             </span>
             <span className='mt-1 self-start bg-signal font-mono text-[10px] uppercase tracking-[0.18em] text-ink'>Reading time</span>
           </div>

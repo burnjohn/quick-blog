@@ -42,7 +42,7 @@ function ArchiveList({ blogs }) {
                 </span>
               </span>
               <span className='hidden pr-2 font-mono text-[11px] uppercase tracking-[0.14em] whitespace-nowrap text-ink-muted group-hover:text-ink xl:block'>
-                {formatReadingTime(blog.description)}
+                {formatReadingTime(blog.readingTime)}
               </span>
             </Link>
           </Reveal>

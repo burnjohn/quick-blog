@@ -59,7 +59,7 @@ function StoryTile({ blog, index = 0, tone = 'surface', showImage = true, classN
           {truncateHtml(description, 120)}
         </p>
         <span className='mt-auto flex items-center justify-between pt-5 font-mono text-[11px] uppercase tracking-[0.14em]'>
-          <span>{formatShortDate(createdAt)} · {formatReadingTime(description)}</span>
+          <span>{formatShortDate(createdAt)} · {formatReadingTime(blog.readingTime)}</span>
           <span aria-hidden='true' className='transition-transform duration-200 group-hover:translate-x-1'>→</span>
         </span>
       </div>
