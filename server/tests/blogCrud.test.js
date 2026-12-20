@@ -30,7 +30,17 @@ describe('Blog CRUD', () => {
         title: expect.any(String),
         category: expect.any(String),
         isPublished: true,
+        readingTime: expect.any(Number),
       })
+    })
+
+    it('returns readingTime computed at 200 wpm, rounded up', async () => {
+      const description = `<p>${Array(201).fill('word').join(' ')}</p>`
+      await createTestBlog(user, { title: 'Long', description })
+
+      const res = await request(app).get('/api/blog/all')
+
+      expect(res.body.blogs[0].readingTime).toBe(2)
     })
 
     it('returns empty array when no blogs exist', async () => {
@@ -51,6 +61,7 @@ describe('Blog CRUD', () => {
       expect(res.status).toBe(200)
       expect(res.body.success).toBe(true)
       expect(res.body.blog.title).toBe('My Blog')
+      expect(res.body.blog.readingTime).toEqual(expect.any(Number))
     })
 
     it('returns 404 for non-existent blog', async () => {
