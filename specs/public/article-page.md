@@ -1,6 +1,6 @@
 # Spec: Article page
 **Spec ID:** SPEC-ART-1   **Status:** As-built (chore/editorial-redesign-docs, 2026-11-20)
-**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/routes/blogRoutes.js`
+**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `formatReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/helpers/readingTime.js`, `server/src/routes/blogRoutes.js`
 
 ## Summary
 `/blog/:id` shows one post as a long-form article: a newspaper header with the byline and reading time, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
@@ -15,7 +15,7 @@
 ## User-visible behavior
 - **While loading:** a full-screen `Loading…` spinner, with no navbar.
 - **Not found / error:** Navbar, then a dark `404` card (`Stop the press`, `§ Story not found`, `This story isn’t on the press any more.`), optional `Details:` text and a `Back to the front page` button, then the Footer.
-- **Article:** a yellow reading-progress bar along the top edge (only in browsers that support scroll-driven animations). A dateline row holds `← Front page`, the category sticker and `Published on <date>`. Then the large title, an optional italic subtitle, and a box with the initials avatar, `Written by <name>` and `<n> min` reading time. Next come a 16:9 cover and the body, with a rail to the left on `lg` (sticky) and above the body on smaller screens. The rail holds a numbered `§ In this story` list that highlights the section being read, and `Share this story` buttons, including `Copy link`.
+- **Article:** a yellow reading-progress bar along the top edge (only in browsers that support scroll-driven animations). A dateline row holds `← Front page`, the category sticker and `Published on <date>`. Then the large title, an optional italic subtitle, and a box with the initials avatar, `Written by <name>` and `<n> min read` reading time. Next come a 16:9 cover and the body, with a rail to the left on `lg` (sticky) and above the body on smaller screens. The rail holds a numbered `§ In this story` list that highlights the section being read, and `Share this story` buttons, including `Copy link`.
 - **Below the article:** a `Discussion` area (comment list and the `Letters to the editor` form), then `Read next` with up to three related stories.
 
 ## Acceptance criteria
@@ -47,7 +47,7 @@
 | AC-ART-11 | THE dateline row SHALL contain a `← Front page` link to `/`, a category sticker WHEN `category` is set, and `Published on <time dateTime=createdAt>` formatted as `MMMM Do YYYY` (e.g. `November 20th 2026`). |
 | AC-ART-12 | THE title SHALL render as the page `h1`. WHEN `subTitle` is set it SHALL render below the title as an `h2` with a signal-colored left rule. |
 | AC-ART-13 | THE byline box SHALL show `Written by` and the author: the `author` prop, else `blog.authorName`, else `Michael Brown`. It SHALL also show an `aria-hidden` avatar with up to 2 upper-case initials. |
-| AC-ART-14 | THE byline box SHALL show the reading time as `<n> min` with the label `Reading time`, where `n = max(1, round(words / 220))` (AC-HOME-30). |
+| AC-ART-14 | THE byline box SHALL show the reading time as `<n> min read` with the label `Reading time`, where `n` is the post's `readingTime` from the API (AC-HOME-30). |
 | AC-ART-15 | THE title, subtitle and byline box SHALL rise 20 px and fade in over 0.6 s, with delays of 0.05 s, 0.15 s and 0.25 s. |
 
 ### Cover and body

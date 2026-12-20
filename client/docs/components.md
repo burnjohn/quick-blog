@@ -34,7 +34,7 @@ Before adding a component, check `ui/` (public and admin) and `admin/shared/` (a
 
 ## `blog/`
 
-Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getReadingTime` / `formatReadingTime` (220 wpm), `padIndex`, `getIssueNumber`, `formatDateline`, `isPhotoCover` / `photosFirst` / `uniqueByImage` / `withPhotoLead`, `groupByCategory`, `pickLongReads`, `getRelatedPosts`, `filterBlogs`, `slugify`, `buildArticleOutline`.
+Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `formatReadingTime` (formats the server's `blog.readingTime` as `<n> min read`; the client does not compute reading time), `padIndex`, `getIssueNumber`, `formatDateline`, `isPhotoCover` / `photosFirst` / `uniqueByImage` / `withPhotoLead`, `groupByCategory`, `pickLongReads`, `getRelatedPosts`, `filterBlogs`, `slugify`, `buildArticleOutline`.
 
 ### Front page sections
 
