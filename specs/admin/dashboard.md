@@ -44,7 +44,7 @@ The admin index page `/admin` is an editorial front page. A dark Masthead shows 
 | AC-DASH-14 | THE page SHALL show four StatCards in this order: `Comments` (value `comments`, note `All time`, surface tone); `Drafts` (value `drafts`, note `Unpublished`, halftone tone); `Written this month` (value `blogsThisMonth`, no note); `Published this month` (value `publishedThisMonth`, signal tone). |
 | AC-DASH-15 | EACH StatCard value SHALL be rounded and left-padded to at least two digits (`0` → `00`, `8` → `08`, `203` → `203`). A `null` or `undefined` value SHALL render as `00`. |
 | AC-DASH-16 | THE page SHALL show a section with the kicker `Latest`, an `h2` `Latest Blogs` (`id="latest-blogs"`, used as the section's `aria-labelledby`), and a link `All blogs →` to `/admin/listBlog`. |
-| AC-DASH-17 | THE Latest Blogs table SHALL have the columns `#`, `Blog Title`, `Date`, `Status` and `Actions`, with one `BlogTableItem` row per `recentBlogs` entry, numbered `01`…`06`. |
+| AC-DASH-17 | THE Latest Blogs table SHALL have the columns `#`, `Blog Title`, `Date`, `Views`, `Status` and `Actions`, with one `BlogTableItem` row per `recentBlogs` entry, numbered `01`…`06`. |
 | AC-DASH-18 | WHEN `recentBlogs` is empty THE table SHALL show the empty state `No blogs found` with the hint `Write your first story to see it here`. |
 | AC-DASH-19 | WHEN a row's publish toggle or delete succeeds THE page SHALL re-fetch `GET /api/admin/dashboard` without showing the Loader. Rows that leave the list SHALL animate out. |
 | AC-DASH-20 | IF the request fails THEN THE client SHALL toast the server `message`, or else the transport error message, or else `Something went wrong. Please try again.`. It SHALL then render the page with zeros (`blogs`, `comments`, `drafts`, `blogsThisMonth`, `publishedThisMonth` = 0) and the empty table. |
@@ -63,7 +63,7 @@ The admin index page `/admin` is an editorial front page. A dark Masthead shows 
 |----|-------------|
 | AC-DASH-26 | THE StatCards grid SHALL show 1 column below `sm`, 2 columns from `sm`, and 4 columns from `xl`. |
 | AC-DASH-27 | THE Masthead SHALL stack the number block above the insights below `xl`, and place them side by side (5fr / 7fr) from `xl` up. The three insights SHALL stack below `md` and sit in 3 columns from `md` up. |
-| AC-DASH-28 | BELOW `sm` THE `Date` and `Status` columns of the Latest Blogs table SHALL be hidden. The table SHALL scroll horizontally when it overflows. |
+| AC-DASH-28 | BELOW `sm` THE `Date`, `Views` and `Status` columns of the Latest Blogs table SHALL be hidden. The table SHALL scroll horizontally when it overflows. |
 | AC-DASH-29 | THE page padding SHALL be 20 px below `md` and 40 px from `md` up. |
 
 ## Contracts

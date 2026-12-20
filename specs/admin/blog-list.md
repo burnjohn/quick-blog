@@ -1,6 +1,6 @@
 # Spec: Admin blog list
 **Spec ID:** SPEC-LIST-1   **Status:** As-built (branch chore/editorial-redesign-docs, 2026-11-20)
-**Code:** `client/src/pages/admin/ListBlog/ListBlog.jsx`, `client/src/components/admin/blog/BlogTableItem/BlogTableItem.jsx`, `client/src/components/admin/shared/{AdminTable,SegmentedControl,EmptyState,AdminPageHeader}/*`, `client/src/hooks/api/queries/useAdminBlogs/useAdminBlogs.js`, `client/src/hooks/api/mutations/useBlogActions/useBlogActions.js`, `client/src/hooks/core/useApiMutation/useApiMutation.js`, `client/src/utils/formatters.js` (`formatDate`), `server/src/controllers/{adminController,blogController}.js` (`getAllBlogsAdmin`, `publishBlog`, `unpublishBlog`, `deleteBlogById`), `server/src/routes/{adminRoutes,blogRoutes}.js`
+**Code:** `client/src/pages/admin/ListBlog/ListBlog.jsx`, `client/src/components/admin/blog/BlogTableItem/BlogTableItem.jsx`, `client/src/components/admin/shared/{AdminTable,SegmentedControl,EmptyState,AdminPageHeader}/*`, `client/src/hooks/api/queries/useAdminBlogs/useAdminBlogs.js`, `client/src/hooks/api/mutations/useBlogActions/useBlogActions.js`, `client/src/hooks/core/useApiMutation/useApiMutation.js`, `client/src/utils/formatters.js` (`formatDate`, `formatNumber`), `server/src/controllers/{adminController,blogController}.js` (`getAllBlogsAdmin`, `publishBlog`, `unpublishBlog`, `deleteBlogById`), `server/src/routes/{adminRoutes,blogRoutes}.js`
 
 ## Summary
 `/admin/listBlog` lists every blog, both published posts and drafts, newest first. A segmented filter (`All` / `Published` / `Drafts`) narrows the list and is kept in the URL. Each row can be published or unpublished and deleted in place. The same row component (`BlogTableItem`) is also used in the Dashboard's Latest Blogs table.
@@ -12,7 +12,7 @@
 
 ## User-visible behavior
 - The header shows the eyebrow `42 total` and the title `All Blogs`. On the right is a segmented control: `ALL 42`, `PUBLISHED 34`, `DRAFTS 08`.
-- The table has the columns `#`, `Blog Title`, `Date`, `Status` and `Actions`. Each row shows `01`, the serif title, a date such as `November 16th 2026`, a status pill (`■ PUBLISHED`, ink with signal text, or `□ UNPUBLISHED`, dashed and muted), a `Publish`/`Unpublish` button, and a red `✕` delete button.
+- The table has the columns `#`, `Blog Title`, `Date`, `Views`, `Status` and `Actions`. Each row shows `01`, the serif title, a date such as `November 16th 2026`, the view count such as `1,234`, a status pill (`■ PUBLISHED`, ink with signal text, or `□ UNPUBLISHED`, dashed and muted), a `Publish`/`Unpublish` button, and a red `✕` delete button.
 - Publishing or deleting shows a toast. The list then refreshes in place, and the affected row animates out of the current filter or its status pill cross-fades.
 
 ## Acceptance criteria
@@ -38,13 +38,14 @@
 ### UI: table and rows
 | ID | Requirement |
 |----|-------------|
-| AC-LIST-11 | THE table SHALL have the columns `#`, `Blog Title`, `Date`, `Status` and `Actions`, and show one `BlogTableItem` per blog that matches the active filter, in server order. |
+| AC-LIST-11 | THE table SHALL have the columns `#`, `Blog Title`, `Date`, `Views`, `Status` and `Actions`, and show one `BlogTableItem` per blog that matches the active filter, in server order. |
 | AC-LIST-12 | EACH row SHALL show the row's 1-based position in the visible list, padded to two digits, in a `<th scope="row">`. It SHALL also show the title, `createdAt` formatted as Moment `MMMM Do YYYY` (for example `November 16th 2026`), and a status pill reading `Published` or `Unpublished`. |
 | AC-LIST-13 | EACH row SHALL have a toggle button labeled `Unpublish` WHEN the blog is published and `Publish` otherwise. WHEN it is clicked THE client SHALL `POST /api/blog/unpublish` (published) or `POST /api/blog/publish` (unpublished) with `{ id }`. |
 | AC-LIST-14 | WHEN a publish or unpublish call succeeds THE client SHALL toast `Blog updated successfully!` and re-fetch the list. IF it fails THEN the client SHALL toast the server `message`, or else the transport error message, or else `Failed to update blog.`. |
 | AC-LIST-15 | EACH row SHALL have a delete button with `aria-label='Delete blog "<title>"'`, showing `✕`. WHEN it is clicked THE client SHALL ask `Are you sure you want to delete this blog?` via `window.confirm`. IF the user cancels THEN no request SHALL be sent and no toast shown. |
 | AC-LIST-16 | WHEN the delete is confirmed THE client SHALL `POST /api/blog/delete` with `{ id }`. On success it SHALL toast `Blog deleted successfully!` and re-fetch. On failure it SHALL toast the server message, or else the transport error message, or else `Failed to delete blog.`. |
 | AC-LIST-17 | WHILE a toggle or delete request for a row is in flight BOTH buttons of that row SHALL be disabled (`opacity 50%`, `cursor: not-allowed`). Other rows SHALL stay enabled. |
+| AC-LIST-25 | EACH row SHALL show the blog's `views` (AC-ART-35) in the `Views` cell, right-aligned, mono `tabular-nums`, with `en-US` thousands separators (`1,234`), and `0` WHEN `views` is missing. `GET /api/admin/blogs` SHALL include `views` for every blog. |
 | AC-LIST-18 | WHEN the filtered list is empty THE table SHALL show an EmptyState (`∅` stamp, title, hint). For All: `No blogs found` / `Start from “Add blogs” in the menu`. For Published: `Nothing published yet` / `Try another filter`. For Drafts: `No drafts on the spike` / `Try another filter`. |
 
 ### Accessibility & motion
@@ -58,7 +59,8 @@
 ### Responsive
 | ID | Requirement |
 |----|-------------|
-| AC-LIST-23 | BELOW `sm` (640 px) THE `Date` and `Status` columns SHALL be hidden, and the toggle button SHALL drop its 112 px minimum width. The table SHALL scroll horizontally when it overflows. |
+| AC-LIST-23 | BELOW `sm` (640 px) THE `Date`, `Views` and `Status` columns SHALL be hidden, and the toggle button SHALL drop its 112 px minimum width. The table SHALL scroll horizontally when it overflows. |
+| AC-LIST-26 | Viewing the list SHALL NOT change any blog's `views`: the panel never calls `GET /api/blog/:blogId`, and a panel user opening an article is not counted (AC-ART-36). |
 | AC-LIST-24 | BELOW `sm` THE header SHALL stack the title above the filter. FROM `sm` up they SHALL share one row, with the filter right-aligned. |
 
 ## Contracts

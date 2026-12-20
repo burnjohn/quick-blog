@@ -152,7 +152,7 @@ The front page (`/`) is laid out like a newspaper edition: a masthead with searc
 GET /api/blog/all
 200 { "success": true, "count": 34, "blogs": [Blog] }
 ```
-`Blog = { _id, title, subTitle?, description (HTML), category, author, authorName, image (absolute URL), isPublished: true, createdAt, updatedAt, __v }`
+`Blog = { _id, title, subTitle?, description (HTML), category, author, authorName, image (absolute URL), isPublished: true, views (number, default 0), createdAt, updatedAt, __v }`
 
 Categories (client constant): `['All', 'Technology', 'Startup', 'Lifestyle', 'Finance']`.
 
