@@ -88,7 +88,7 @@ Declared with `@utility` in `index.css`.
 
 | Utility | What it does | Used in |
 |---|---|---|
-| `halftone` | Signal ground with 1.1px ink dots on a 7px grid | `BlogHeader` reading-time box, `LeadCard`, `StatCard tone='halftone'`, empty states, `AiDraftOverlay` |
+| `halftone` | Signal ground with 1.1px ink dots on a 7px grid | `LeadCard`, `StatCard tone='halftone'`, empty states, `AiDraftOverlay` |
 | `halftone-signal` | Signal dots on a transparent ground (for ink panels) | `EditorsPicks` corner, `MobileDrawer` footer, `Login` aside, `CoverUpload` placeholder, `Masthead` base strip |
 | `lift` | `translate(-2px,-2px)` on hover, 200ms `ease-editorial` on transform and shadow | All clickable cards and primary CTAs |
 | `section-counter` | `counter-reset: section` on a parent | `Home` sections wrapper, `BlogDetail` discussion wrapper, admin `Dashboard`, `AddBlog` |

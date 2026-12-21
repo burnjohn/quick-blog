@@ -1,9 +1,9 @@
 # Spec: Article page
-**Spec ID:** SPEC-ART-1   **Status:** As-built (chore/editorial-redesign-docs, 2026-11-20)
+**Spec ID:** SPEC-ART-1   **Status:** As-built (jarvis/T-25, 2026-12-04)
 **Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/routes/blogRoutes.js`, `server/src/middleware/auth.js` (`optionalAuth`), `server/src/models/Blog.js` (`views`)
 
 ## Summary
-`/blog/:id` shows one post as a long-form article: a newspaper header with the view count, the byline and reading time, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
+`/blog/:id` shows one post as a long-form article: a newspaper header with the view count, the reading time and the byline, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
 
 ## Scope / Out of scope
 **In scope:** `GET /api/blog/:blogId` and its view counter; loading, error and not-found states; header, cover, body, outline/contents, share, reading progress bar; Read next; page transition.
@@ -15,7 +15,7 @@
 ## User-visible behavior
 - **While loading:** a full-screen `Loading…` spinner, with no navbar.
 - **Not found / error:** Navbar, then a dark `404` card (`Stop the press`, `§ Story not found`, `This story isn’t on the press any more.`), optional `Details:` text and a `Back to the front page` button, then the Footer.
-- **Article:** a yellow reading-progress bar along the top edge (only in browsers that support scroll-driven animations). A dateline row holds `← Front page`, the category sticker, `Published on <date>` and `· <n> views`. Then the large title, an optional italic subtitle, and a box with the initials avatar, `Written by <name>` and `<n> min` reading time. Next come a 16:9 cover and the body, with a rail to the left on `lg` (sticky) and above the body on smaller screens. The rail holds a numbered `§ In this story` list that highlights the section being read, and `Share this story` buttons, including `Copy link`.
+- **Article:** a yellow reading-progress bar along the top edge (only in browsers that support scroll-driven animations). A dateline row holds `← Front page`, the category sticker, `Published on <date>` and `· <n> views`. Then the large title, an optional italic subtitle, a `<n> min read` line, and a box with the initials avatar and `Written by <name>`. Next come a 16:9 cover and the body, with a rail to the left on `lg` (sticky) and above the body on smaller screens. The rail holds a numbered `§ In this story` list that highlights the section being read, and `Share this story` buttons, including `Copy link`.
 - **Below the article:** a `Discussion` area (comment list and the `Letters to the editor` form), then `Read next` with up to three related stories.
 
 ## Acceptance criteria
@@ -50,8 +50,8 @@
 | AC-ART-37 | RIGHT AFTER `Published on <date>` THE dateline row SHALL show `· <n> views` (`· 1 view` WHEN `n` is 1), `n` with `en-US` thousands separators (`1,234`), in the same muted mono style; a missing `views` SHALL show `0 views`. The `·` SHALL be `aria-hidden`. |
 | AC-ART-12 | THE title SHALL render as the page `h1`. WHEN `subTitle` is set it SHALL render below the title as an `h2` with a signal-colored left rule. |
 | AC-ART-13 | THE byline box SHALL show `Written by` and the author: the `author` prop, else `blog.authorName`, else `Michael Brown`. It SHALL also show an `aria-hidden` avatar with up to 2 upper-case initials. |
-| AC-ART-14 | THE byline box SHALL show the reading time as `<n> min` with the label `Reading time`, where `n = max(1, round(words / 220))` (AC-HOME-30). |
-| AC-ART-15 | THE title, subtitle and byline box SHALL rise 20 px and fade in over 0.6 s, with delays of 0.05 s, 0.15 s and 0.25 s. |
+| AC-ART-14 | THE header SHALL show the reading time as `<n> min read`, where `n = max(1, round(words / 200))` (200 wpm, AC-HOME-30), in a mono uppercase line directly under the title, or under the subtitle WHEN one is set. THE byline box SHALL NOT show a reading time. |
+| AC-ART-15 | THE title, subtitle, reading-time line and byline box SHALL rise 20 px and fade in over 0.6 s, with delays of 0.05 s, 0.15 s, 0.2 s and 0.25 s. |
 
 ### Cover and body
 | ID | Requirement |
