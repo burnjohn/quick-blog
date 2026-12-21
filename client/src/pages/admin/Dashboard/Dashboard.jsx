@@ -12,6 +12,7 @@ const BLOG_COLUMNS = [
   { label: '#', className: 'w-14' },
   { label: 'Blog Title' },
   { label: 'Date', className: 'max-sm:hidden' },
+  { label: 'Views', className: 'text-right max-sm:hidden' },
   { label: 'Status', className: 'max-sm:hidden' },
   { label: 'Actions' },
 ]

@@ -45,6 +45,10 @@ Where it applies:
 - `adminRouter.use(auth)` covers every `/api/admin/*` route after `/login`.
 - `blogRouter.use(auth)` covers `/api/blog/add`, `/delete`, `/publish`, `/unpublish` and `/generate`.
 
+### `optionalAuth` middleware (`src/middleware/auth.js`)
+
+For public routes that behave differently for panel users. Same token parsing as `auth`; a valid token sets `req.user`, while a missing, invalid or expired token leaves `req.user` unset. It never responds 401, so the client's 401 handler never redirects a reader. Used on `GET /api/blog/:blogId` to skip view counting for panel users.
+
 ### Roles
 
 `User.role` is `admin` or `author` and is embedded in the token, but no middleware or controller reads it. In practice both seeded accounts have identical API permissions.
