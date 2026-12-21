@@ -1,5 +1,10 @@
 import jwt from 'jsonwebtoken'
 
+// Support both "Bearer <token>" and raw token formats for backwards compatibility
+const getToken = (authHeader) => authHeader.startsWith('Bearer ')
+  ? authHeader.split(' ')[1]
+  : authHeader
+
 const auth = (req, res, next) => {
   const authHeader = req.headers.authorization
 
@@ -7,10 +12,7 @@ const auth = (req, res, next) => {
     return res.status(401).json({ success: false, message: 'No token provided' })
   }
 
-  // Support both "Bearer <token>" and raw token formats for backwards compatibility
-  const token = authHeader.startsWith('Bearer ')
-    ? authHeader.split(' ')[1]
-    : authHeader
+  const token = getToken(authHeader)
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET)
@@ -22,6 +24,19 @@ const auth = (req, res, next) => {
     }
     return res.status(401).json({ success: false, message: 'Invalid token' })
   }
+}
+
+// For public routes: sets req.user when a valid token is sent, never rejects the request
+export const optionalAuth = (req, res, next) => {
+  const authHeader = req.headers.authorization
+  if (authHeader) {
+    try {
+      req.user = jwt.verify(getToken(authHeader), process.env.JWT_SECRET)
+    } catch {
+      // Invalid or expired token: treat the request as anonymous
+    }
+  }
+  next()
 }
 
 export default auth

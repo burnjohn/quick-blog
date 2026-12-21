@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'motion/react' // eslint-disable-line no-unused-vars
-import { formatDate, getInitials } from '../../../utils/formatters'
+import { formatDate, formatNumber, getInitials } from '../../../utils/formatters'
 import { EASE_EDITORIAL } from '../../ui/Reveal'
 import Sticker from '../../ui/Sticker'
 import { formatReadingTime } from '../helpers'
@@ -24,6 +24,9 @@ function BlogHeader({ blog, author, children }) {
         {blog.category && <Sticker size='md'>{blog.category}</Sticker>}
         <span className='text-ink-muted'>
           Published on <time dateTime={blog.createdAt}>{formatDate(blog.createdAt)}</time>
+        </span>
+        <span className='tabular-nums text-ink-muted'>
+          <span aria-hidden='true'>· </span>{formatNumber(blog.views)} {blog.views === 1 ? 'view' : 'views'}
         </span>
       </div>
 

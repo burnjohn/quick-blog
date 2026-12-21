@@ -1,7 +1,7 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'motion/react' // eslint-disable-line no-unused-vars
 import { useBlogActions } from '../../../../hooks'
-import { formatDate } from '../../../../utils/formatters'
+import { formatDate, formatNumber } from '../../../../utils/formatters'
 import { classNames } from '../../../../utils/helpers'
 import { AdminTableRow } from '../../shared/AdminTable'
 import { EASE_EDITORIAL } from '../../shared/motion'
@@ -31,7 +31,7 @@ function StatusPill({ isPublished }) {
 }
 
 function BlogTableItem({ blog, onUpdate, index }) {
-  const { title, createdAt } = blog
+  const { title, createdAt, views } = blog
   const { deleteBlog, togglePublish, inProgress } = useBlogActions()
 
   const handleDelete = async () => {
@@ -55,6 +55,7 @@ function BlogTableItem({ blog, onUpdate, index }) {
       </th>
       <td className='px-4 py-4 font-serif text-base font-semibold leading-snug text-ink'>{title}</td>
       <td className='px-4 py-4 font-mono text-xs text-ink-muted max-sm:hidden'>{formatDate(createdAt)}</td>
+      <td className='px-4 py-4 text-right font-mono text-xs tabular-nums text-ink max-sm:hidden'>{formatNumber(views)}</td>
       <td className='px-4 py-4 max-sm:hidden'>
         <StatusPill isPublished={blog.isPublished} />
       </td>

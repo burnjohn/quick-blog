@@ -50,6 +50,20 @@ describe('BlogHeader', () => {
     expect(screen.getAllByText(/min read/)).toHaveLength(1);
   });
 
+  it('shows the view count with thousands separators next to the date', () => {
+    render(<BlogHeader blog={{ ...mockBlog, views: 1234 }} />);
+
+    expect(screen.getByText('1,234 views')).toBeInTheDocument();
+  });
+
+  it('uses the singular for one view and 0 when views are missing', () => {
+    const { rerender } = render(<BlogHeader blog={{ ...mockBlog, views: 1 }} />);
+    expect(screen.getByText('1 view')).toBeInTheDocument();
+
+    rerender(<BlogHeader blog={mockBlog} />);
+    expect(screen.getByText('0 views')).toBeInTheDocument();
+  });
+
   it('omits subtitle when absent', () => {
     const { container } = render(<BlogHeader blog={mockBlog} />);
 

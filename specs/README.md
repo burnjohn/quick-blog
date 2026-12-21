@@ -8,7 +8,7 @@ Feature specifications with EARS acceptance criteria. Format and rules:
 | Spec | ID | ACs | Status |
 |------|----|-----|--------|
 | [Home front page](public/home-front-page.md) — cover, latest, search & filters, gallery, desks, editor's picks, archive | SPEC-HOME-1 | AC-HOME-01…60 | As-built |
-| [Article page](public/article-page.md) — header, body, "In this story", share, read next, not found | SPEC-ART-1 | AC-ART-01…34 | As-built |
+| [Article page](public/article-page.md) — header, body, "In this story", share, read next, not found | SPEC-ART-1 | AC-ART-01…37 | As-built |
 | [Comments](public/comments.md) — submit and list on the article page | SPEC-CMT-2 | AC-CMT-01…22 | As-built |
 | [Newsletter](public/newsletter.md) | SPEC-NEWS-2 | AC-NEWS-01…09 | As-built (UI-only stub) |
 
@@ -20,7 +20,7 @@ Feature specifications with EARS acceptance criteria. Format and rules:
 | [Shell and navigation](admin/shell-and-navigation.md) | SPEC-SHELL-1 | AC-SHELL-01…26 | As-built |
 | [Dashboard](admin/dashboard.md) | SPEC-DASH-2 | AC-DASH-01…29 | As-built |
 | [Blog authoring](admin/blog-authoring.md) — Add Blog, cover upload, AI draft | SPEC-AUTHOR-1 | AC-AUTHOR-01…37 | As-built |
-| [Blog list](admin/blog-list.md) — publish/unpublish, delete | SPEC-LIST-1 | AC-LIST-01…24 | As-built |
+| [Blog list](admin/blog-list.md) — publish/unpublish, delete | SPEC-LIST-1 | AC-LIST-01…26 | As-built |
 | [Comments moderation](admin/comments-moderation.md) | SPEC-MOD-1 | AC-MOD-01…25 | As-built |
 
 ## Cross-cutting known gaps
