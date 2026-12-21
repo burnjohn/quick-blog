@@ -113,7 +113,7 @@ Shared logic is in `blog/helpers.js` (pure, no imports): `sortByNewest`, `getRea
 | `PublishToggle` | Native checkbox `#isPublished` drawn as a switch; caption "Goes live on save" / "Saved as a draft" | `checked`, `onChange(bool)`, `disabled` | `AddBlog` |
 | `AiDraftButton` | "✦ Generate with AI" button with busy label, `aria-busy`, `aria-describedby` hint | `onClick`, `disabled`, `isGenerating`, `hintId` | `AddBlog` |
 | `AiDraftButton/AiDraftOverlay.jsx` | Halftone overlay "Drafting from your headline…" over the editor | `isGenerating` | `AddBlog` |
-| `BlogTableItem` | Table row: index, title, date, status pill, Publish/Unpublish and delete (✕) actions via `useBlogActions` | `blog`, `index` (1-based), `onUpdate` | `Dashboard`, `ListBlog` |
+| `BlogTableItem` | Table row: index, title, date, view count, status pill, Publish/Unpublish and delete (✕) actions via `useBlogActions` | `blog`, `index` (1-based), `onUpdate` | `Dashboard`, `ListBlog` |
 
 ## `admin/comment/`
 

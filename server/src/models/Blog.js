@@ -8,7 +8,8 @@ const blogSchema = new mongoose.Schema({
   author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   authorName: { type: String, required: true }, // Denormalized for performance
   image: { type: String, required: true },
-  isPublished: { type: Boolean, default: false }
+  isPublished: { type: Boolean, default: false },
+  views: { type: Number, default: 0, min: 0 }
 }, { timestamps: true })
 
 const Blog = mongoose.model('Blog', blogSchema)

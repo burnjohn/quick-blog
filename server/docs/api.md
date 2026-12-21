@@ -69,7 +69,7 @@ Response 200:
       "_id": "...", "title": "...", "subTitle": "...", "description": "<p>HTML…</p>",
       "category": "Lifestyle", "author": "<userId>", "authorName": "Michael Brown",
       "image": "http://localhost:5001/uploads/seed/photos/<slug>.jpg",
-      "isPublished": true, "createdAt": "...", "updatedAt": "...", "__v": 0
+      "isPublished": true, "views": 42, "createdAt": "...", "updatedAt": "...", "__v": 0
     }
   ]
 }
@@ -79,14 +79,15 @@ Response 200:
 
 ### `GET /api/blog/:blogId`
 
-Returns one post by id.
+Returns one post by id and counts a view.
 
 | | |
 |-|-|
-| Auth | none |
+| Auth | none required; `optionalAuth` reads a token if one is sent |
 | Params | `blogId`: ObjectId |
 | Controller | `blogController.getBlogById` |
 
+- View counting: WHEN the request has no valid token AND the post is published, `views` is incremented by 1 atomically and the response carries the new value. A valid token (any role, i.e. a panel user) or an unpublished post leaves `views` unchanged. An invalid or expired token is treated as no token (still 200).
 - 200 `{ success: true, blog: { ...same shape as above } }`
 - 404 `{ success: false, message: "Blog not found" }`
 - 500 when `blogId` is not a valid ObjectId (CastError)
