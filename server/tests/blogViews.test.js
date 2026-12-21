@@ -29,6 +29,15 @@ describe('Blog view counter', () => {
       expect(await viewsOf(blog._id)).toBe(2)
     })
 
+    it('does not touch updatedAt', async () => {
+      const blog = await createTestBlog(user)
+
+      const res = await request(app).get(`/api/blog/${blog._id}`)
+
+      expect(res.body.blog.views).toBe(1)
+      expect(res.body.blog.updatedAt).toBe(blog.updatedAt.toISOString())
+    })
+
     it('does not count a read with a valid panel token (admin)', async () => {
       const blog = await createTestBlog(user, { views: 5 })
 
