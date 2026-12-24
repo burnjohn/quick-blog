@@ -11,7 +11,7 @@ import {
   unpublishBlog
 } from '../controllers/blogController.js'
 import upload from '../middleware/multer.js'
-import auth from '../middleware/auth.js'
+import auth, { optionalAuth } from '../middleware/auth.js'
 import { commentLimiter, generateLimiter, viewLimiter } from '../middleware/rateLimiter.js'
 import { recordView } from '../controllers/viewController.js'
 import { validateViewInput } from '../validators/viewValidator.js'
@@ -22,7 +22,7 @@ const blogRouter = express.Router()
 // Public routes
 // Static paths stay before '/:blogId'-style params; '/view' is POST so it cannot clash with GET '/:blogId'
 blogRouter.get('/all', getAllBlogs)
-blogRouter.get('/:blogId', getBlogById)
+blogRouter.get('/:blogId', optionalAuth, getBlogById)
 blogRouter.post('/add-comment', commentLimiter, validateComment, addComment)
 blogRouter.post('/comments', getBlogComments)
 blogRouter.post('/view', viewLimiter, validateViewInput, recordView)

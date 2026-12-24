@@ -63,7 +63,7 @@ function DeskPanel({ category, posts, total = posts.length }) {
                     <span aria-hidden='true' className='absolute inset-x-0 -bottom-0.5 h-0.5 origin-left scale-x-0 bg-signal transition-transform duration-200 ease-editorial group-hover:scale-x-100' />
                   </span>
                   <span className='mt-0.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted'>
-                    {formatShortDate(post.createdAt)}
+                    {formatShortDate(post.createdAt)} · {formatReadingTime(post.description)}
                   </span>
                 </span>
               </Link>

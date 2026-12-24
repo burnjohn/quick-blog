@@ -46,6 +46,10 @@ Where it applies:
 - `blogRouter.use(auth)` covers `/api/blog/add`, `/delete`, `/publish`, `/unpublish` and `/generate`.
 - `analyticsRouter.use(auth, requireRole('admin'))` covers `/api/admin/analytics` and `/api/admin/analytics/activity`. It is mounted before `adminRouter` so the admin router's own `auth` does not run first.
 
+### `optionalAuth` middleware (`src/middleware/auth.js`)
+
+For public routes that behave differently for panel users. Same token parsing as `auth`; a valid token sets `req.user`, while a missing, invalid or expired token leaves `req.user` unset. It never responds 401, so the client's 401 handler never redirects a reader. Used on `GET /api/blog/:blogId` to skip view counting for panel users.
+
 ### Roles
 
 `User.role` is `admin` or `author` and is embedded in the token. Only `requireRole` reads it, and only the analytics routes use that middleware. Everywhere else both seeded accounts have identical API permissions.

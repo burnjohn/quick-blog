@@ -48,6 +48,7 @@ Indexes declared in the schema: unique `email` (from `unique: true`).
 | `authorName` | String | yes | – | denormalized |
 | `image` | String | yes | – | stored as a relative path (`/uploads/blogs/...` or `/uploads/seed/...`). Made absolute at response time |
 | `isPublished` | Boolean | no | `false` | |
+| `views` | Number | no | `0` | min 0. Incremented atomically (`$inc`) by `GET /api/blog/:blogId` for anonymous reads of published posts. Documents created before the field read `0` through Mongoose (`.lean()` queries return it missing) |
 
 Indexes declared in the schema: none. See [Database-level indexes and validators](#database-level-indexes-and-validators).
 

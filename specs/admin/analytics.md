@@ -200,6 +200,6 @@ Proposed for the owner to choose from. None is implemented or promised by this s
 - [auth.md](auth.md): login, token and the `role` claim; AC-AUTH-12 (roles are not enforced elsewhere).
 - [shell-and-navigation.md](shell-and-navigation.md): the `Analytics` route and sidebar item (AC-SHELL-01, AC-SHELL-06).
 - [dashboard.md](dashboard.md): the stat cards and masthead style this page reuses.
-- [../public/article-page.md](../public/article-page.md): the view request sent when an article opens (AC-ART-35).
+- [../public/article-page.md](../public/article-page.md): the view request sent when an article opens (AC-ART-38).
 - [comments-moderation.md](comments-moderation.md): the actions that are logged and the comments shown in the feed.
 - [blog-list.md](blog-list.md): publish, unpublish and delete, which are logged.

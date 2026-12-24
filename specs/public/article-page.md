@@ -1,12 +1,12 @@
 # Spec: Article page
-**Spec ID:** SPEC-ART-1   **Status:** As-built (chore/editorial-redesign-docs, 2026-11-20)
-**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `client/src/hooks/api/mutations/useRecordView/useRecordView.js`, `server/src/controllers/blogController.js` (`getBlogById`), `server/src/controllers/viewController.js`, `server/src/routes/blogRoutes.js`
+**Spec ID:** SPEC-ART-1   **Status:** As-built (jarvis/T-25, 2026-12-04)
+**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/routes/blogRoutes.js`, `server/src/middleware/auth.js` (`optionalAuth`), `server/src/models/Blog.js` (`views`)
 
 ## Summary
-`/blog/:id` shows one post as a long-form article: a newspaper header with the byline and reading time, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
+`/blog/:id` shows one post as a long-form article: a newspaper header with the view count, the reading time and the byline, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
 
 ## Scope / Out of scope
-**In scope:** `GET /api/blog/:blogId`; the view ping `POST /api/blog/view`; loading, error and not-found states; header, cover, body, outline/contents, share, reading progress bar; Read next; page transition.
+**In scope:** `GET /api/blog/:blogId` and its view counter; the analytics view ping `POST /api/blog/view`; loading, error and not-found states; header, cover, body, outline/contents, share, reading progress bar; Read next; page transition.
 
 **Out of scope:**
 - How comments are listed and submitted ([comments.md](comments.md)). This spec covers only where they sit on the page.
@@ -15,7 +15,7 @@
 ## User-visible behavior
 - **While loading:** a full-screen `Loading…` spinner, with no navbar.
 - **Not found / error:** Navbar, then a dark `404` card (`Stop the press`, `§ Story not found`, `This story isn’t on the press any more.`), optional `Details:` text and a `Back to the front page` button, then the Footer.
-- **Article:** a yellow reading-progress bar along the top edge (only in browsers that support scroll-driven animations). A dateline row holds `← Front page`, the category sticker and `Published on <date>`. Then the large title, an optional italic subtitle, and a box with the initials avatar, `Written by <name>` and `<n> min` reading time. Next come a 16:9 cover and the body, with a rail to the left on `lg` (sticky) and above the body on smaller screens. The rail holds a numbered `§ In this story` list that highlights the section being read, and `Share this story` buttons, including `Copy link`.
+- **Article:** a yellow reading-progress bar along the top edge (only in browsers that support scroll-driven animations). A dateline row holds `← Front page`, the category sticker, `Published on <date>` and `· <n> views`. Then the large title, an optional italic subtitle, a `<n> min read` line, and a box with the initials avatar and `Written by <name>`. Next come a 16:9 cover and the body, with a rail to the left on `lg` (sticky) and above the body on smaller screens. The rail holds a numbered `§ In this story` list that highlights the section being read, and `Share this story` buttons, including `Copy link`.
 - **Below the article:** a `Discussion` area (comment list and the `Letters to the editor` form), then `Read next` with up to three related stories.
 
 ## Acceptance criteria
@@ -25,6 +25,8 @@
 |----|-------------|
 | AC-ART-01 | WHEN `GET /api/blog/:blogId` is called with the id of an existing blog THE SYSTEM SHALL respond `200 { success:true, blog }`, with `image` turned into an absolute URL (AC-HOME-02), without authentication. |
 | AC-ART-02 | IF no blog has that id THEN THE SYSTEM SHALL respond `404 { success:false, message:'Blog not found' }`. |
+| AC-ART-35 | EVERY Blog SHALL have a `views` count: a non-negative integer, `0` for a new blog and for blogs stored before the field existed. |
+| AC-ART-36 | WHEN `GET /api/blog/:blogId` is called for a published blog without a valid JWT THE SYSTEM SHALL increase `views` by exactly 1 (atomically, no lost increments under concurrent requests) and respond with the new value. WHEN the request carries a valid JWT (any role: a panel user), or the blog is unpublished, THE SYSTEM SHALL respond as in AC-ART-01 and leave `views` unchanged. IF the token is invalid or expired THEN THE SYSTEM SHALL treat the request as having no token (count it, respond `200`). A `404` SHALL change no count. |
 
 ### Data
 | ID | Requirement |
@@ -45,10 +47,11 @@
 | ID | Requirement |
 |----|-------------|
 | AC-ART-11 | THE dateline row SHALL contain a `← Front page` link to `/`, a category sticker WHEN `category` is set, and `Published on <time dateTime=createdAt>` formatted as `MMMM Do YYYY` (e.g. `November 20th 2026`). |
+| AC-ART-37 | RIGHT AFTER `Published on <date>` THE dateline row SHALL show `· <n> views` (`· 1 view` WHEN `n` is 1), `n` with `en-US` thousands separators (`1,234`), in the same muted mono style; a missing `views` SHALL show `0 views`. The `·` SHALL be `aria-hidden`. |
 | AC-ART-12 | THE title SHALL render as the page `h1`. WHEN `subTitle` is set it SHALL render below the title as an `h2` with a signal-colored left rule. |
 | AC-ART-13 | THE byline box SHALL show `Written by` and the author: the `author` prop, else `blog.authorName`, else `Michael Brown`. It SHALL also show an `aria-hidden` avatar with up to 2 upper-case initials. |
-| AC-ART-14 | THE byline box SHALL show the reading time as `<n> min` with the label `Reading time`, where `n = max(1, round(words / 220))` (AC-HOME-30). |
-| AC-ART-15 | THE title, subtitle and byline box SHALL rise 20 px and fade in over 0.6 s, with delays of 0.05 s, 0.15 s and 0.25 s. |
+| AC-ART-14 | THE header SHALL show the reading time as `<n> min read`, where `n = max(1, round(words / 200))` (200 wpm, AC-HOME-30), in a mono uppercase line directly under the title, or under the subtitle WHEN one is set. THE byline box SHALL NOT show a reading time. |
+| AC-ART-15 | THE title, subtitle, reading-time line and byline box SHALL rise 20 px and fade in over 0.6 s, with delays of 0.05 s, 0.15 s, 0.2 s and 0.25 s. |
 
 ### Cover and body
 | ID | Requirement |
@@ -92,7 +95,7 @@
 ### View tracking
 | ID | Requirement |
 |----|-------------|
-| AC-ART-35 | WHEN a published post has loaded THE SYSTEM SHALL send one `POST /api/blog/view` with `{ blogId }` for it (once per post id, also under React StrictMode), without a toast, and SHALL ignore a failure silently. WHEN the post is not published THE SYSTEM SHALL send nothing. The server contract is in [../admin/analytics.md](../admin/analytics.md) AC-ANLT-01…07. |
+| AC-ART-38 | WHEN a published post has loaded THE SYSTEM SHALL send one `POST /api/blog/view` with `{ blogId }` for it (once per post id, also under React StrictMode), without a toast, and SHALL ignore a failure silently. WHEN the post is not published THE SYSTEM SHALL send nothing. The server contract is in [../admin/analytics.md](../admin/analytics.md) AC-ANLT-01…07. |
 
 ## Contracts
 ```http
@@ -110,6 +113,9 @@ POST /api/blog/view   { "blogId": "<id>" }
 Other responses (`400`, `404`, `429`) are listed in [../admin/analytics.md](../admin/analytics.md#contracts).
 
 ## Edge cases
+- **Logged-in panel user opens an article:** the client sends the stored token, so the view is not counted and the page shows the current count.
+- **Reader with an expired token in storage:** the view is counted; no 401 and no redirect.
+- **Development mode:** React StrictMode runs the fetch effect twice, so one open adds 2 views under `npm run dev`; production builds add 1.
 - **Malformed id** (e.g. `/blog/notanid`): the server responds `500` with a Mongoose CastError message; the client shows the not-found card with `Details: Cast to ObjectId failed…` and the same text in a toast.
 - **Valid but unknown id:** `404 Blog not found`; the not-found card shows `Details: Blog not found`.
 - **Article with no `h2`:** no contents box; the rail shows only the share block.
@@ -120,6 +126,7 @@ Other responses (`400`, `404`, `429`) are listed in [../admin/analytics.md](../a
 - **Moving between articles through Read next:** `useBlog` goes back to loading, so the full-screen Loader replaces the page until the new post arrives.
 
 ## Known gaps
+- **Views are not deduplicated.** Every reload counts, and so do bots and crawlers.
 - **Unpublished drafts are publicly readable.** `getBlogById` doesn't check `isPublished`, so anyone with the URL can read a draft, even though the not-found copy talks about "unpublished".
 - **Malformed ids return a raw 500.** The CastError reaches the global handler, so readers see the internal Mongoose message in `Details:` and in a toast, and in development the response includes a stack trace.
 - **Unsanitized HTML.** The body is rendered with `dangerouslySetInnerHTML` and nothing is sanitized on the client or the server. Editor-authored or AI-generated HTML reaches readers as is, including event-handler attributes such as `<img onerror>`.
