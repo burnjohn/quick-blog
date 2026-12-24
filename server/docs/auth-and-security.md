@@ -104,7 +104,7 @@ Default Helmet headers apply (HSTS, `X-Content-Type-Options`, `X-Frame-Options: 
 | empty, unset, `false` or `0` (default) | `X-Forwarded-For` is ignored. Correct when clients connect directly |
 | a number, e.g. `1` | that many proxies in front of the API are trusted. `1` fits a single reverse proxy or load balancer |
 | addresses, e.g. `loopback, 10.0.0.0/8` | proxies at these addresses are trusted |
-| `true` or anything else | the server refuses to start: trusting every hop would let a client choose its own IP |
+| `true` or another value that is not an address | the server refuses to start: trusting every hop would let a client choose its own IP |
 
 - Set it only when every request passes through the proxy, and to the exact number of proxies. Too high a number, or an API port that is also reachable directly, lets a client send its own `X-Forwarded-For` and escape the rate limits.
 - Left off behind a proxy, all readers share one IP: one rate-limit bucket for everybody, and one view per post, user agent and day. express-rate-limit logs `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` in that case.

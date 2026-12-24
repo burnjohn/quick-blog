@@ -51,7 +51,7 @@ Fetches on mount and whenever `dependencies` change.
 |---|---|---|
 | `enabled` | `true` | Skip fetching when `false` |
 | `dependencies` | `[]` | Extra values that trigger a refetch |
-| `onSuccess(data)`, `onError(message)` | — | Callbacks |
+| `onSuccess(data)`, `onError(message, error)` | — | Callbacks. `error` is the rejected request's error, absent for a `success: false` body |
 | `showErrorToast` | `true` | Toast on failure |
 | `errorMessage` | `'Failed to fetch data'` | Fallback message |
 
