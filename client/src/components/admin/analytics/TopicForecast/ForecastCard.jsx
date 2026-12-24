@@ -34,7 +34,7 @@ function ForecastCard({ item, months, nextMonth, isTop }) {
           </div>
           <div>
             <dt className='text-[11px] uppercase tracking-[0.14em] text-ink-muted'>Views</dt>
-            <dd className='text-3xl font-medium tabular-nums'>{item.forecastViews}</dd>
+            <dd className='text-3xl font-medium tabular-nums'>{item.forecastViews ?? '—'}</dd>
           </div>
         </dl>
       )}
@@ -46,7 +46,7 @@ function ForecastCard({ item, months, nextMonth, isTop }) {
           category={item.category}
           months={months}
           values={item.views}
-          forecast={item.forecastViews}
+          forecast={hasForecast ? item.forecastViews : null}
           nextMonth={nextMonth}
         />
       </div>
