@@ -64,6 +64,7 @@ When you add a router or app-level middleware to `server.js`, add it to `src/app
 | `asyncHandler.test.js` | promise rejection goes to `next` |
 | `analyticsModels.test.js` | `PostView` (required fields, `day` format, unique `{ blog, visitorHash, day }`, indexes) and `ActivityLog` (eight actions, target kinds) |
 | `viewTracking.test.js` | `POST /api/blog/view`: records without a token, one view per visitor and day, user agent splits visitors, 400 malformed id, 404 unknown or unpublished post, no raw IP/UA stored, 200 when the write fails |
+| `trustProxy.test.js`, `trustProxyDefault.test.js` | `TRUST_PROXY=1` separates readers behind a proxy in both `src/app.js` and `server.js` (imported with a mocked `configs/db.js`); unset ignores `X-Forwarded-For`; accepted values |
 | `viewLimiter.test.js` | `viewLimiter` answers 429 after 30 requests per minute from one IP |
 | `activityLog.test.js` | login, blog create/publish/unpublish/delete and comment moderation write `ActivityLog` entries; failed login and unknown comment write none; a failing log write does not fail the request |
 | `requireRole.test.js` | `requireRole` unit tests, 403 for an author on analytics routes while other admin routes stay open to authors |

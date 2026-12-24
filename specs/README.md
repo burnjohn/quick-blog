@@ -22,7 +22,7 @@ Feature specifications with EARS acceptance criteria. Format and rules:
 | [Blog authoring](admin/blog-authoring.md) — Add Blog, cover upload, AI draft | SPEC-AUTHOR-1 | AC-AUTHOR-01…37 | As-built |
 | [Blog list](admin/blog-list.md) — publish/unpublish, delete | SPEC-LIST-1 | AC-LIST-01…26 | As-built |
 | [Comments moderation](admin/comments-moderation.md) | SPEC-MOD-1 | AC-MOD-01…25 | As-built |
-| [Analytics](admin/analytics.md) — view tracking, activity log, monthly stats, topic forecast (admin only) | SPEC-ANLT-1 | AC-ANLT-01…51 | Pending — ships with jarvis/T-11 |
+| [Analytics](admin/analytics.md) — view tracking, activity log, monthly stats, topic forecast (admin only) | SPEC-ANLT-1 | AC-ANLT-01…54 | Pending — ships with jarvis/T-11 |
 
 ## Cross-cutting known gaps
 

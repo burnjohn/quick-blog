@@ -57,6 +57,8 @@ Fetches on mount and whenever `dependencies` change.
 
 Returns `{ data, loading, error, refetch }`. `data` is the whole response body (`response.data`); hooks pick their field from it.
 
+Only the newest request writes state and runs callbacks. When `dependencies` change (or `refetch` runs) while a request is in flight, the older response or failure is ignored.
+
 ### `useApiMutation({ showToast = true })`
 
 Returns `{ mutate, loading, error, reset, inProgress }`. `mutate(apiCall, config)` resolves to `{ success: true, data }`, `{ success: false, message }`, or `{ success: false, cancelled: true }` when the user dismisses the confirm dialog.

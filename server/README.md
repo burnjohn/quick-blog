@@ -58,6 +58,7 @@ From `.env.example`:
 | `NODE_ENV` | `development` | set by the npm scripts. `development` adds stack traces to error responses and disables caching |
 | `JWT_SECRET` | – | signing and verifying tokens. Required for login |
 | `ANALYTICS_SALT` | falls back to `JWT_SECRET` | optional HMAC key for the anonymous visitor hash used by post view tracking |
+| `TRUST_PROXY` | empty (off) | Express `trust proxy`: number of reverse proxies in front of the API, or their addresses. See [docs/auth-and-security.md](./docs/auth-and-security.md#trust-proxy) |
 | `GEMINI_API_KEY` | – | `src/configs/gemini.js` (`POST /api/blog/generate`) |
 
 Not in `.env.example`, but read by the code:

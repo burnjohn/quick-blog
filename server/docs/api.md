@@ -278,7 +278,7 @@ Field rules:
 - `viewsByDay`: one entry per day of the month, zero-filled.
 - `viewsByCategory`: views descending, ties by category name.
 - `topPosts`: at most 10, by views descending. `comments` counts comments created in the month on that post. A post deleted since its views were recorded shows `title: "Deleted post"`, the category stored on the view and an empty `authorName`.
-- `forecast.months` are the 6 full months before the selected month; `nextMonth` equals the selected month. Every known category (all post categories plus any seen in views) gets an entry, sorted by name. `forecastPosts` and `forecastViews` come from a least-squares line over the 6 points, rounded to 1 decimal and never below 0. `trend` is `rising` or `falling` when the average relative slope of posts and views passes +10% or -10% of the series mean, otherwise `stable`. It is `insufficient` when fewer than 3 of the 6 months have posts or views. `reason` is a sentence built from the numbers (no AI).
+- `forecast.months` are the 6 full months before the selected month; `nextMonth` equals the selected month. Every known category (all post categories plus any seen in views) gets an entry, sorted by name. `forecastPosts` and `forecastViews` come from a least-squares line over the 6 points, rounded to 1 decimal and never below 0. `views` holds `null` for months before view tracking started (the month of the first stored view of any post); the views line and slope use only tracked months. With fewer than 3 tracked months `forecastViews` is `null` and the trend is scored on posts alone. `trend` is `rising` or `falling` when the average relative slope of posts and views passes +10% or -10% of the series mean, otherwise `stable`. It is `insufficient` when fewer than 3 of the 6 months have posts or views. `reason` is a sentence built from the numbers (no AI).
 - `users`: every account, even with no activity, sorted by name. Counts are for the month. `moderationActions` is comment approve plus unapprove plus delete. `lastActiveAt` is the newest log entry ever, or `null`.
 
 ### `GET /api/admin/analytics/activity`
@@ -308,7 +308,7 @@ Merged feed of `ActivityLog` entries and reader comments (approved or not), newe
 }
 ```
 
-Empty `actor` or `action` values are ignored. `actor=reader` returns only comments; a user id as `actor`, or any `action` other than `comment.create`, returns only log entries; incompatible combinations return an empty page. Each source contributes its newest `page * limit` rows before the merge, so deep pages cost more. A reader comment whose post was deleted has `target.label: ""`.
+Empty `actor` or `action` values are ignored. `actor=reader` returns only comments; a user id as `actor`, or any `action` other than `comment.create`, returns only log entries; incompatible combinations return an empty page. For comment moderation entries `target.kind` is `comment`, `target.id` the comment and `target.label` the title of its post. Each source contributes its newest `page * limit` rows before the merge, so deep pages cost more. A reader comment whose post was deleted has `target.label: ""`.
 
 ## Blog management (authenticated)
 

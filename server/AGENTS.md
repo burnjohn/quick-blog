@@ -15,7 +15,7 @@ Express 5 + Mongoose 8 API, ES modules only (`"type": "module"`). Human overview
 | `src/validators/` | `blogValidator` (`validateBlogInput`, `validateComment`), `viewValidator` (`validateViewInput`), `analyticsValidator` (`validateAnalyticsQuery`, `validateActivityQuery`) |
 | `src/helpers/` | `asyncHandler`, `response`, `activityLog` (`logActivity`, `blogTarget`, `commentTarget`), `visitorHash`, `analytics/` (`monthRange`, `monthlyStats`, `categorySeries`, `forecast`, `userActivity`, `activityFeed`) |
 | `src/utils/` | `httpLogger`, `dbLogger`, `imageUrl` |
-| `src/configs/` | `db.js`, `gemini.js` |
+| `src/configs/` | `db.js`, `gemini.js`, `trustProxy.js` |
 | `src/constants/messages.js` | `SUCCESS_MESSAGES`, `ERROR_MESSAGES` (used by the view and analytics code), `HTTP_STATUS` (not imported anywhere) |
 | `fixtures/`, `scripts/seed.js` | seed data and seeder (`fixtures/analytics.js` builds synthetic views and activity). `scripts/gen-covers.mjs` regenerates SVG covers |
 | `migrations/` | migrate-mongo (currently cannot load; see docs/data-model.md) |

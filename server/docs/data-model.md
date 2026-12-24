@@ -74,7 +74,9 @@ One row per unique view of a published post: one visitor, one post, one UTC day.
 | `visitorHash` | String | yes | – | HMAC-SHA256 hex of IP + user agent + day. Never a raw IP or user agent. See [auth-and-security.md](./auth-and-security.md#visitor-hashing-post-views) |
 | `day` | String | yes | – | UTC day `YYYY-MM-DD`, must match `/^\d{4}-\d{2}-\d{2}$/`. Monthly queries range over this string |
 
-Indexes declared in the schema: unique `{ blog: 1, visitorHash: 1, day: 1 }` (the de-duplication guard) and `{ createdAt: 1 }`.
+Indexes declared in the schema: unique `{ blog: 1, visitorHash: 1, day: 1 }` (the de-duplication guard) and `{ day: 1 }` (monthly analytics range over `day`).
+
+Not the same number as `Blog.views`, which counts every open by a reader without a valid token and has no dates. `PostView` counts a visitor once per post and day, and also counts signed-in panel users.
 
 ## ActivityLog (`src/models/ActivityLog.js`)
 
@@ -88,7 +90,7 @@ Audit trail of admin-area actions. Written by `logActivity` (`src/helpers/activi
 | `action` | String | yes | – | enum `login`, `blog.create`, `blog.publish`, `blog.unpublish`, `blog.delete`, `comment.approve`, `comment.unapprove`, `comment.delete` |
 | `target.kind` | String | no | – | enum `blog`, `comment` |
 | `target.id` | ObjectId | no | – | not a reference: the target may be deleted |
-| `target.label` | String | no | – | post title, or the first 60 characters of the comment text (or author name) |
+| `target.label` | String | no | – | post title; for `comment` targets the title of the post the comment is on (empty if that post is gone) |
 
 Indexes declared in the schema: `{ createdAt: -1 }` and `{ actor: 1, createdAt: -1 }`.
 

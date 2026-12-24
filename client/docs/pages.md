@@ -140,7 +140,7 @@ States, in order:
 | Loading, or no data yet | `Loader` |
 | Loaded | the sections below |
 
-Top to bottom (inside `section-counter`): **AdminPageHeader** "Insights" / "Analytics" with `MonthPicker`, then numbered `AnalyticsSection`s: `Month` (`AnalyticsKpis`: Views, Posts written, Published, Comments), `Daily views` (`ViewsByDayChart`), `Views by category` (`CategoryViewsChart`), `Top posts` (`TopPostsTable`), `Topic forecast` (`TopicForecast`), `People` (`UserActivityTable`) and `Activity feed` (`ActivityFeed`, which has its own `useAdminActivity` request, filters and paging).
+Top to bottom (inside `section-counter`): **AdminPageHeader** "Insights" / "Analytics" with `MonthPicker`, then numbered `AnalyticsSection`s: `Month` (`AnalyticsKpis`: Views, Posts written, Published, Comments), `Daily views` (`ViewsByDayChart`), `Views by category` (`CategoryViewsChart`), `Top posts` (`TopPostsTable`), `Topic forecast` (`TopicForecast`), `People` (`UserActivityTable`) and `Activity feed` (`ActivityFeed`, which has its own `useAdminActivity` request, filters and paging, and stays mounted across month changes).
 
 ## Login (`/admin` without a token)
 

@@ -140,9 +140,9 @@ Used only by `pages/admin/Analytics`. Import from `components/admin/analytics` (
 | `ChartTooltip` | Square, hard-shadow tooltip for all charts | `active`, `payload`, `label`, `labelFormatter`, `valueLabel` |
 | `ViewsByDayChart` | Bars per day; busiest day signal-coloured and labelled; empty state when there are no views | `data` (`{ day, views }[]`) |
 | `CategoryViewsChart` | Horizontal bars with value labels | `data` (`{ category, views }[]`) |
-| `ForecastSparkline` | Line chart of 6 monthly views plus a dashed forecast segment and ringed forecast point | `category`, `months`, `values`, `forecast`, `nextMonth` |
+| `ForecastSparkline` | Line chart of 6 monthly views (`null` = not tracked, a gap) plus a dashed forecast segment and ringed forecast point; `forecast={null}` shows history only | `category`, `months`, `values`, `forecast`, `nextMonth` |
 | `TopPostsTable` | `AdminTable` of the top posts; titles link to the article | `posts` |
-| `TopicForecast` (+ `ForecastCard`) | One card per category: trend badge, forecast numbers (hidden for `insufficient`), reason, sparkline; best rising topic in signal | `forecast` |
+| `TopicForecast` (+ `ForecastCard`) | One card per category: trend badge, forecast numbers and sparkline forecast (hidden for `insufficient`; `—` when `forecastViews` is `null`), reason; best rising topic in signal | `forecast` |
 | `UserActivityTable` | `AdminTable` per account: logins, created, published, moderation, last active | `users` |
 | `ActivityFeed` (+ `FeedItem`) | Event list with User and Action selects, `← Previous` / `Next →` paging (10 per page); runs its own `useAdminActivity` | `users` (for the User select) |
 | `RestrictedNotice` | Halftone card shown to non-admins | none |

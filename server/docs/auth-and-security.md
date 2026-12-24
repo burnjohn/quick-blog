@@ -95,6 +95,21 @@ Default Helmet headers apply (HSTS, `X-Content-Type-Options`, `X-Frame-Options: 
 
 `apiLimiter` is mounted only in `server.js`, so the Supertest app (`src/app.js`) has no global limit. `/uploads` and `/` are not rate limited.
 
+### Trust proxy
+
+`TRUST_PROXY` sets Express `trust proxy` in both `server.js` and `src/app.js` (`src/configs/trustProxy.js`). It decides whether `req.ip`, and with it every limiter and the visitor hash, comes from the socket or from `X-Forwarded-For`.
+
+| `TRUST_PROXY` | Effect |
+|---------------|--------|
+| empty, unset, `false` or `0` (default) | `X-Forwarded-For` is ignored. Correct when clients connect directly |
+| a number, e.g. `1` | that many proxies in front of the API are trusted. `1` fits a single reverse proxy or load balancer |
+| addresses, e.g. `loopback, 10.0.0.0/8` | proxies at these addresses are trusted |
+| `true` or anything else | the server refuses to start: trusting every hop would let a client choose its own IP |
+
+- Set it only when every request passes through the proxy, and to the exact number of proxies. Too high a number, or an API port that is also reachable directly, lets a client send its own `X-Forwarded-For` and escape the rate limits.
+- Left off behind a proxy, all readers share one IP: one rate-limit bucket for everybody, and one view per post, user agent and day. express-rate-limit logs `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` in that case.
+- When it is on, `req.protocol` also follows `X-Forwarded-Proto`, so image URLs become `https` behind a TLS-terminating proxy.
+
 ## Visitor hashing (post views)
 
 `POST /api/blog/view` is public, so it stores no personal data. `src/helpers/visitorHash.js` computes `HMAC-SHA256(key, "<ip>|<user-agent>|<UTC day>")` as hex, where `key` is `ANALYTICS_SALT`, falling back to `JWT_SECRET` when it is empty. Only the hash is saved in `PostView.visitorHash`: no raw IP and no user-agent string. Because the day is part of the input, the same visitor produces a different hash each day and cannot be followed across days. Changing the key resets de-duplication for the current day. The unique index `{ blog, visitorHash, day }` makes a repeat view a no-op. `viewLimiter` (30 per minute per IP) caps abuse of the endpoint.
@@ -139,7 +154,7 @@ Both use synchronous `fs.appendFileSync` and create `logs/` on import. `logs/` i
 
 ## Secrets and configuration
 
-All runtime secrets come from `.env` (`dotenv/config` in `server.js`): `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY`, and the optional `ANALYTICS_SALT` (HMAC key for visitor hashes; falls back to `JWT_SECRET`; documented in `.env.example`). The full variable list is in [../README.md](../README.md#environment-variables).
+All runtime secrets come from `.env` (`dotenv/config` in `server.js`): `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY`, and the optional `ANALYTICS_SALT` (HMAC key for visitor hashes; falls back to `JWT_SECRET`; documented in `.env.example`). `TRUST_PROXY` is not a secret but is security-relevant, see [Trust proxy](#trust-proxy). The full variable list is in [../README.md](../README.md#environment-variables).
 
 ## Known gaps
 
@@ -151,7 +166,7 @@ All runtime secrets come from `.env` (`dotenv/config` in `server.js`): `JWT_SECR
 - **Localhost origins are always allowed,** even when `NODE_ENV=production`.
 - **CORS rejections return 500** instead of 403.
 - **Error messages leak internals.** `err.message` is returned for every 500, including Mongoose cast messages, and the stack is added in development (`npm run server` sets `NODE_ENV=development`).
-- **No `trust proxy` setting.** Behind a reverse proxy (`vercel.json` targets Vercel), `req.ip` is the proxy address, so all clients share one rate-limit bucket. The same `req.ip` feeds the visitor hash, so behind a proxy all visitors with the same user agent count as one visitor per post per day, and `viewLimiter` is shared by everyone. `req.protocol` reports `http`, which also affects image URLs.
+- **`TRUST_PROXY` is off by default.** A deployment behind a reverse proxy (`vercel.json` targets Vercel) that does not set it shares one IP between all clients. See [Trust proxy](#trust-proxy).
 - **HTTP logs hold personal data.** They store request bodies, including login emails and comment text, in plain text. Masking covers only top-level `password` and `token` keys.
 - **Logging blocks the event loop.** Synchronous file writes run on every request.
 - **No CSP.** Helmet's CSP is disabled.

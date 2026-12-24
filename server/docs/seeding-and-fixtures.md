@@ -93,7 +93,7 @@ So the Analytics page is not empty after `npm run seed`, `buildAnalyticsSeed({ b
 | Startup | 2 | +12% | rising slightly |
 | any other category | 2 | 0 | stable |
 
-- **Activity.** Logins on random days (admin about 50% of days, author about 30%); a `blog.create` per post at the post's `createdAt` and, for published posts, a `blog.publish` 1 to 21 hours later (by the post's author, or the first author as a fallback); `comment.approve` for every approved seeded comment by an admin, 0.5 to 48 hours after the comment; and on about 12% of days a `comment.delete` or `comment.unapprove` with a placeholder target. Entries dated in the future are skipped.
+- **Activity.** Logins on random days (admin about 50% of days, author about 30%); a `blog.create` per post at the post's `createdAt` and, for published posts, a `blog.publish` 1 to 21 hours later (by the post's author, or the first author as a fallback); `comment.approve` for every approved seeded comment by an admin, 0.5 to 48 hours after the comment; and on about 12% of days a `comment.delete` or `comment.unapprove` with a placeholder comment id and the title of a random post as the label. Entries dated in the future are skipped.
 - **Volume.** Roughly 4,000 views and a few hundred activity entries with the demo fixtures (the exact numbers vary with the random comment set).
 - **Deterministic PRNG.** The default random source is `mulberry32(20250101)`, so for the same posts, users, comments and `now`, the output is identical. The rest of the seed still uses `Math.random()`, so a full reseed is not reproducible.
 
