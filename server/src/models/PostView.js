@@ -9,7 +9,7 @@ const postViewSchema = new mongoose.Schema({
 }, { timestamps: true })
 
 postViewSchema.index({ blog: 1, visitorHash: 1, day: 1 }, { unique: true })
-postViewSchema.index({ createdAt: 1 })
+postViewSchema.index({ day: 1 }) // monthly analytics range over `day`
 
 const PostView = mongoose.model('PostView', postViewSchema)
 

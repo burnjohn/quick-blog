@@ -33,9 +33,14 @@ describe('PostView model', () => {
     await PostView.create({ ...data, visitorHash: 'h2' })
   })
 
-  it('declares the createdAt index', async () => {
+  it('serves a month range from the day index and keeps no createdAt index', async () => {
     const indexes = await PostView.collection.indexes()
-    expect(indexes.some(i => i.key.createdAt === 1)).toBe(true)
+    expect(indexes.some(i => 'createdAt' in i.key)).toBe(false)
+
+    const plan = await PostView.find({ day: { $gte: '2026-01-01', $lte: '2026-01-31' } }).explain('queryPlanner')
+    const winning = JSON.stringify(plan.queryPlanner.winningPlan)
+    expect(winning).toContain('"stage":"IXSCAN"')
+    expect(winning).toContain('"indexName":"day_1"')
   })
 })
 
