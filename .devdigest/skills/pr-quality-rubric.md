@@ -1,8 +1,8 @@
 # PR Quality Rubric
 
 Evaluate the pull request against the following dimensions. For each, return a
-finding only when the issue is **worth the author's time** — aim for 5
-high-signal findings, not 50.
+finding only when the issue is **worth the author's time**. There is no target
+number; zero findings is a good answer.
 
 ## Correctness
 - Does the change do what the PR description claims?
@@ -13,8 +13,9 @@ high-signal findings, not 50.
 - Untrusted input reaching a sink (SQL, shell, fetch)?
 
 ## Tests
-- New branches covered by assertions?
-- Are tests meaningful (not just snapshot churn)?
+- Does a changed test hide a bug: a weakened assertion, a skipped test, a test that
+  passes without the feature?
 
 ## Scope
-- Does the diff do only what it says, or has unrelated work crept in?
+- Does production behaviour change in a way the description does not mention?
+  Docs, specs, tests, lint fixes and tooling are never scope findings.

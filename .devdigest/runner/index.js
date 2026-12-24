@@ -14951,7 +14951,7 @@ function sliceDiff(diff, path) {
     return `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}`;
 }
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/helpers/util.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/util.js
 var util;
 (function (util) {
     util.assertEqual = (_) => { };
@@ -15086,7 +15086,7 @@ const getParsedType = (data) => {
     }
 };
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/ZodError.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/ZodError.js
 
 const ZodIssueCode = util.arrayToEnum([
     "invalid_type",
@@ -15221,7 +15221,7 @@ ZodError.create = (issues) => {
     return error;
 };
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/locales/en.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/locales/en.js
 
 
 const errorMap = (issue, _ctx) => {
@@ -15332,7 +15332,7 @@ const errorMap = (issue, _ctx) => {
 };
 /* harmony default export */ const en = (errorMap);
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/errors.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/errors.js
 
 let overrideErrorMap = en;
 
@@ -15343,7 +15343,7 @@ function getErrorMap() {
     return overrideErrorMap;
 }
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/helpers/errorUtil.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/errorUtil.js
 var errorUtil;
 (function (errorUtil) {
     errorUtil.errToObj = (message) => typeof message === "string" ? { message } : message || {};
@@ -15351,7 +15351,7 @@ var errorUtil;
     errorUtil.toString = (message) => typeof message === "string" ? message : message?.message;
 })(errorUtil || (errorUtil = {}));
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/helpers/parseUtil.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/parseUtil.js
 
 
 const makeIssue = (params) => {
@@ -15462,7 +15462,7 @@ const isDirty = (x) => x.status === "dirty";
 const isValid = (x) => x.status === "valid";
 const isAsync = (x) => typeof Promise !== "undefined" && x instanceof Promise;
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/types.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/types.js
 
 
 
@@ -35755,6 +35755,11 @@ function parseWithRepair(schema, raw) {
  * are stubs. Cost attribution is INJECTED (`estimateCost`) so the engine stays
  * free of a pricing table — the server passes its own, the runner passes none.
  */
+/** Output cap when the caller sets none. The longest good review took ~75k tokens
+ *  (reasoning included); a looping model writes until the provider stops it. */
+const DEFAULT_MAX_OUTPUT_TOKENS = 100_000;
+/** The SDK's own timeout ends when the headers arrive, not when the answer does. */
+const DEFAULT_ANSWER_TIMEOUT_MS = 10 * 60_000;
 const NOT_SUPPORTED = 'OpenRouterProvider only implements completeStructured';
 class OpenRouterProvider {
     id;
@@ -35762,11 +35767,13 @@ class OpenRouterProvider {
     baseURL;
     apiKey;
     estimateCost;
+    answerTimeoutMs;
     constructor(apiKey, opts = {}) {
         this.id = opts.id ?? 'openrouter';
         this.apiKey = apiKey;
         this.baseURL = opts.baseURL ?? 'https://openrouter.ai/api/v1';
         this.estimateCost = opts.estimateCost;
+        this.answerTimeoutMs = opts.answerTimeoutMs ?? DEFAULT_ANSWER_TIMEOUT_MS;
         this.client = new openai({
             apiKey,
             baseURL: this.baseURL,
@@ -35777,6 +35784,7 @@ class OpenRouterProvider {
     async completeStructured(req) {
         const jsonSchema = toJsonSchema(req.schema, req.schemaName);
         const maxRetries = req.maxRetries ?? 2;
+        const maxTokens = req.maxTokens ?? (this.id === 'openrouter' ? DEFAULT_MAX_OUTPUT_TOKENS : undefined);
         const messages = [...req.messages];
         let tokensIn = 0;
         let tokensOut = 0;
@@ -35784,11 +35792,12 @@ class OpenRouterProvider {
         let lastRaw = '';
         let lastError = '';
         for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
-            const res = await this.client.chat.completions.create({
+            const signal = AbortSignal.timeout(this.answerTimeoutMs);
+            const request = this.client.chat.completions.create({
                 model: req.model,
                 messages,
                 temperature: req.temperature ?? 0,
-                ...(req.maxTokens ? { max_tokens: req.maxTokens } : {}),
+                ...(maxTokens ? { max_tokens: maxTokens } : {}),
                 response_format: {
                     type: 'json_schema',
                     json_schema: { name: req.schemaName, schema: jsonSchema.schema, strict: true },
@@ -35799,7 +35808,19 @@ class OpenRouterProvider {
                 // OpenRouter usage accounting — ask it to return the REAL generation
                 // cost (USD) in `usage.cost`, instead of estimating from a price book.
                 ...(this.id === 'openrouter' ? { usage: { include: true } } : {}),
+                // Inworld serves reasoning models with zero reasoning tokens, even when
+                // an effort is requested, and the review quality collapses.
+                ...(this.id === 'openrouter' ? { provider: { ignore: ['inworld'] } } : {}),
+            }, { signal });
+            const res = await request.catch((err) => {
+                if (signal.aborted)
+                    return null;
+                throw err;
             });
+            if (!res) {
+                lastError = `No complete answer within ${this.answerTimeoutMs / 1000}s`;
+                continue;
+            }
             // OpenRouter can return HTTP 200 with no `choices` (an upstream provider
             // error / moderation / free-tier limit in the body) — surface it.
             const choice = res.choices?.[0];
@@ -35830,7 +35851,9 @@ class OpenRouterProvider {
             // same truncation, so ask for a shorter answer instead.
             const truncated = choice.finish_reason === 'length';
             lastError = truncated ? `Output truncated at the token limit (${parsed.error})` : parsed.error;
-            messages.push({ role: 'assistant', content: lastRaw });
+            // A truncated answer can be hundreds of KB of repeated text: do not send it back.
+            if (!truncated)
+                messages.push({ role: 'assistant', content: lastRaw });
             messages.push({
                 role: 'user',
                 content: truncated
@@ -35842,7 +35865,7 @@ class OpenRouterProvider {
         // The zod issue list names field paths + constraint messages only (never
         // the model's prose), so it is safe to log — without it a failed
         // generation is undiagnosable from the server log.
-        throw new Error(`OpenRouter structured output failed schema validation for ${req.schemaName}` +
+        throw new Error(`OpenRouter gave no valid structured output for ${req.schemaName}` +
             (lastError ? `:\n${lastError.slice(0, 1000)}` : ''));
     }
     /**
