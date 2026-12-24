@@ -60,6 +60,10 @@ describe('buildAnalyticsSeed', () => {
     for (const action of ['login', 'blog.create', 'blog.publish', 'comment.delete']) {
       expect(actions.has(action)).toBe(true)
     }
+    // The feed prints "deleted a comment on <label>", so comment labels are post titles
+    const titles = new Set(blogs.map((b) => b.title))
+    const onComments = activities.filter((a) => a.target?.kind === 'comment')
+    expect(onComments.every((a) => titles.has(a.target.label))).toBe(true)
   })
 
   it('feeds the analytics endpoint: views in both months, varied non-insufficient forecast, active users', async () => {

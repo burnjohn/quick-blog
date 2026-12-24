@@ -27,12 +27,6 @@ const CATEGORY_TRENDS = {
 const DEFAULT_TREND = { base: 2, monthlyChange: 0 }
 
 const LOGIN_CHANCE = { admin: 0.5, author: 0.3 }
-const MODERATION_LABELS = [
-  'Great breakdown, thanks for sharing',
-  'Does this work for small teams?',
-  'Spam link removed',
-  'Really helpful walkthrough'
-]
 
 // First day of the month six full months before `now` (UTC), through `now`
 const periodStart = (now) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 1))
@@ -108,6 +102,7 @@ const buildActivities = ({ blogs, users, comments, now, random }) => {
   }
 
   // Authoring: create (and publish a bit later) every post
+  const titleById = new Map(blogs.map((blog) => [String(blog._id), blog.title]))
   const byId = new Map(users.map((user) => [String(user._id), user]))
   const fallbackAuthor = users.find((user) => user.role === 'author') || users[0]
   for (const blog of blogs) {
@@ -128,7 +123,7 @@ const buildActivities = ({ blogs, users, comments, now, random }) => {
       if (!comment.isApproved) continue
       const at = new Date(new Date(comment.createdAt).getTime() + (0.5 + random() * 47) * 3600000)
       entry(moderator(), 'comment.approve', at, {
-        kind: 'comment', id: comment._id, label: String(comment.content).slice(0, 60)
+        kind: 'comment', id: comment._id, label: titleById.get(String(comment.blog)) ?? ''
       })
     }
     let n = 0
@@ -136,7 +131,7 @@ const buildActivities = ({ blogs, users, comments, now, random }) => {
       if (random() > 0.12) continue
       n++
       const action = random() < 0.5 ? 'comment.delete' : 'comment.unapprove'
-      const label = MODERATION_LABELS[Math.floor(random() * MODERATION_LABELS.length)]
+      const label = blogs[Math.floor(random() * blogs.length)]?.title ?? ''
       entry(moderator(), action, new Date(start.getTime() + dayIndex * DAY_MS + (9 + random() * 8) * 3600000), {
         kind: 'comment', id: syntheticId(n), label
       })

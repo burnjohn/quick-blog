@@ -6,6 +6,7 @@ import os from 'os'
 import mongoose from 'mongoose'
 import app from '../src/app.js'
 import ActivityLog from '../src/models/ActivityLog.js'
+import Blog from '../src/models/Blog.js'
 import Comment from '../src/models/Comment.js'
 import { createTestUser, generateToken, createTestBlog, authHeader } from './fixtures.js'
 
@@ -90,8 +91,6 @@ describe('Activity log', () => {
     beforeEach(async () => {
       comment = await Comment.create({ blog: blog._id, name: 'Reader', content: 'x'.repeat(100) })
     })
-    const label = () => 'x'.repeat(60)
-
     it.each([
       ['approve', '/api/admin/approve-comment'],
       ['unapprove', '/api/admin/unapprove-comment'],
@@ -99,7 +98,15 @@ describe('Activity log', () => {
     ])('logs comment.%s', async (name, url) => {
       const res = await post(url, { id: comment._id })
       expect(res.status).toBe(200)
-      await expectOneEntry(`comment.${name}`, { kind: 'comment', id: comment._id, label: label() })
+      await expectOneEntry(`comment.${name}`, { kind: 'comment', id: comment._id, label: blog.title })
+    })
+
+    it('still moderates when the post title cannot be read', async () => {
+      vi.spyOn(Blog, 'findById').mockImplementation(() => { throw new Error('db down') })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const res = await post('/api/admin/approve-comment', { id: comment._id })
+      expect(res.status).toBe(200)
+      expect((await Comment.findById(comment._id)).isApproved).toBe(true)
     })
 
     it('does not log when the comment does not exist', async () => {
