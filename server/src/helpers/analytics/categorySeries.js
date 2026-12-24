@@ -11,12 +11,13 @@ const toNested = (rows) => {
 }
 
 // Monthly posts written and views per category for `months` (consecutive, oldest first).
-// Also returns every known category (all Blog categories plus any seen in PostView).
+// Also returns every known category (all Blog categories plus any seen in PostView)
+// and `viewsSince`: the month of the first stored view, null when there is none.
 export const getCategorySeries = async (months) => {
   const { start } = monthBounds(months[0])
   const { end } = monthBounds(months.at(-1))
 
-  const [postRows, viewRows, blogCategories, viewCategories] = await Promise.all([
+  const [postRows, viewRows, blogCategories, viewCategories, firstView] = await Promise.all([
     Blog.aggregate([
       { $match: { createdAt: { $gte: start, $lt: end } } },
       {
@@ -31,12 +32,14 @@ export const getCategorySeries = async (months) => {
       { $group: { _id: { category: '$category', month: { $substrBytes: ['$day', 0, 7] } }, count: { $sum: 1 } } }
     ]),
     Blog.distinct('category'),
-    PostView.distinct('category')
+    PostView.distinct('category'),
+    PostView.findOne().sort({ day: 1 }).select('day').lean()
   ])
 
   return {
     postsByCategory: toNested(postRows),
     viewsByCategory: toNested(viewRows),
-    categories: [...new Set([...blogCategories, ...viewCategories])]
+    categories: [...new Set([...blogCategories, ...viewCategories])],
+    viewsSince: firstView?.day.slice(0, 7) ?? null
   }
 }

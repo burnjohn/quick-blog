@@ -1,7 +1,9 @@
 // Pure topic forecast: least-squares line over 6 monthly points per category.
-// Input series are `{ [category]: { 'YYYY-MM': number } }`; missing months count as 0.
+// Input series are `{ [category]: { 'YYYY-MM': number } }`; missing months count as 0,
+// except views before `viewsSince` (the first tracked month): those are null, not zero.
 
 export const MIN_ACTIVE_MONTHS = 3
+export const MIN_TRACKED_MONTHS = 3 // fewer tracked months give no views trend
 export const TREND_THRESHOLD = 0.1
 
 const round1 = (value) => Math.round(value * 10) / 10
@@ -67,30 +69,39 @@ const buildReason = (trend, posts, views, activeMonths) => {
   if (trend === 'insufficient') {
     return `Not enough history: only ${activeMonths} of the last ${posts.length} months had activity.`
   }
-  return `${describePosts(posts)} and ${describeViews(views)} over the last ${posts.length} months.`
+  const period = `over the last ${posts.length} months`
+  if (views.length < MIN_TRACKED_MONTHS) {
+    return `${describePosts(posts)} ${period}. Views have not been tracked long enough to show a trend.`
+  }
+  if (views.length < posts.length) {
+    return `${describePosts(posts)} ${period} and ${describeViews(views)} over the ${views.length} months tracked.`
+  }
+  return `${describePosts(posts)} and ${describeViews(views)} ${period}.`
 }
 
 /**
- * @param {{ months: string[], postsByCategory: object, viewsByCategory: object, categories?: string[] }} input
- * @returns {{ category, posts: number[], views: number[], forecastPosts, forecastViews, trend, reason }[]}
+ * @param {{ months: string[], postsByCategory: object, viewsByCategory: object, viewsSince: string|null, categories?: string[] }} input
+ * @returns {{ category, posts: number[], views: (number|null)[], forecastPosts, forecastViews: number|null, trend, reason }[]}
  */
-export const forecastCategories = ({ months, postsByCategory, viewsByCategory, categories }) => {
+export const forecastCategories = ({ months, postsByCategory, viewsByCategory, viewsSince, categories }) => {
   const names = categories ?? [...new Set([...Object.keys(postsByCategory), ...Object.keys(viewsByCategory)])]
 
   return [...names].sort().map((category) => {
     const posts = months.map((m) => postsByCategory[category]?.[m] || 0)
-    const views = months.map((m) => viewsByCategory[category]?.[m] || 0)
+    const views = months.map((m) => (viewsSince && m >= viewsSince ? viewsByCategory[category]?.[m] || 0 : null))
+    const tracked = views.filter((v) => v !== null)
+    const hasViewsTrend = tracked.length >= MIN_TRACKED_MONTHS
     const activeMonths = months.filter((_, i) => posts[i] > 0 || views[i] > 0).length
-    const trend = activeMonths < MIN_ACTIVE_MONTHS ? 'insufficient' : classify(posts, views)
+    const trend = activeMonths < MIN_ACTIVE_MONTHS ? 'insufficient' : classify(posts, hasViewsTrend ? tracked : [])
 
     return {
       category,
       posts,
       views,
       forecastPosts: predict(posts),
-      forecastViews: predict(views),
+      forecastViews: hasViewsTrend ? predict(tracked) : null,
       trend,
-      reason: buildReason(trend, posts, views, activeMonths)
+      reason: buildReason(trend, posts, tracked, activeMonths)
     }
   })
 }

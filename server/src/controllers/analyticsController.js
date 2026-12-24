@@ -28,7 +28,8 @@ import { forecastCategories } from '../helpers/analytics/forecast.js'
  *   forecast: {
  *     months: ['YYYY-MM' x6],      // the 6 full months before `month`
  *     nextMonth: 'YYYY-MM',        // the month the forecast is for (= `month`)
- *     categories: [{ category, posts: [6 numbers], views: [6 numbers], forecastPosts, forecastViews,
+ *     categories: [{ category, posts: [6 numbers], views: [6 numbers, null = before tracking],
+ *                    forecastPosts, forecastViews (null when views were tracked in < 3 of the months),
  *                    trend: 'rising'|'falling'|'stable'|'insufficient', reason }]
  *   },
  *   users: [{ _id, name, email, role, logins, postsCreated, postsPublished, moderationActions,
