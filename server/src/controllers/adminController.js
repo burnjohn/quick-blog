@@ -4,6 +4,7 @@ import Comment from '../models/Comment.js'
 import User from '../models/User.js'
 import { transformBlogImage, transformBlogsImages } from '../utils/imageUrl.js'
 import { asyncHandler } from '../helpers/asyncHandler.js'
+import { logActivity, commentTarget } from '../helpers/activityLog.js'
 
 export const adminLogin = asyncHandler(async (req, res) => {
   const { email, password } = req.body
@@ -33,6 +34,8 @@ export const adminLogin = asyncHandler(async (req, res) => {
     process.env.JWT_SECRET,
     { expiresIn: '7d' }
   )
+
+  await logActivity(user, 'login')
 
   res.json({
     success: true,
@@ -114,18 +117,21 @@ export const getDashboard = asyncHandler(async (req, res) => {
 
 export const deleteCommentById = asyncHandler(async (req, res) => {
   const { id } = req.body
-  await Comment.findByIdAndDelete(id)
+  const comment = await Comment.findByIdAndDelete(id)
+  if (comment) await logActivity(req.user, 'comment.delete', commentTarget(comment))
   res.json({ success: true, message: 'Comment deleted successfully' })
 })
 
 export const approveCommentById = asyncHandler(async (req, res) => {
   const { id } = req.body
-  await Comment.findByIdAndUpdate(id, { isApproved: true })
+  const comment = await Comment.findByIdAndUpdate(id, { isApproved: true })
+  if (comment) await logActivity(req.user, 'comment.approve', commentTarget(comment))
   res.json({ success: true, message: 'Comment approved successfully' })
 })
 
 export const unapproveCommentById = asyncHandler(async (req, res) => {
   const { id } = req.body
-  await Comment.findByIdAndUpdate(id, { isApproved: false })
+  const comment = await Comment.findByIdAndUpdate(id, { isApproved: false })
+  if (comment) await logActivity(req.user, 'comment.unapprove', commentTarget(comment))
   res.json({ success: true, message: 'Comment unapproved successfully' })
 })

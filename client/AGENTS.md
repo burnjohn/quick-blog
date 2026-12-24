@@ -26,7 +26,7 @@ Env: copy `.env.example` to `.env`; `VITE_BASE_URL` points at the API (default `
 | `index.css` | Design tokens (`@theme`), custom utilities, `.rich-text` article styles |
 | `api/` | Axios instance (`axiosConfig.js`) and endpoint wrappers |
 | `constants/` | `routes.js`, `apiEndpoints.js`, `messages.js`, `categories.js` |
-| `context/AppContext/` | Global state: token, published blogs, search input, `navigate` |
+| `context/AppContext/` | Global state: token, role (decoded from the token), published blogs, search input, `navigate` |
 | `hooks/core/` | `useApiQuery`, `useApiMutation`, `useApiRequest` |
 | `hooks/api/queries`, `hooks/api/mutations` | One hook per data need |
 | `hooks/utils/` | `useForm`, `useDebounce` |

@@ -1,13 +1,16 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Home, BlogDetail } from './pages/public'
 import { Layout, Dashboard, AddBlog, ListBlog, Comments } from './pages/admin'
 import { Login } from './components/admin'
+import { Loader } from './components/ui'
 import { useAppContext } from './context/AppContext'
 import { Toaster } from 'react-hot-toast'
 import { MotionConfig } from 'motion/react'
 import { ROUTES } from './constants/routes'
 import 'quill/dist/quill.snow.css'
+
+const Analytics = lazy(() => import('./pages/admin/Analytics'))
 
 function App() {
   const { token } = useAppContext()
@@ -28,6 +31,10 @@ function App() {
           <Route path='addBlog' element={<AddBlog />} />
           <Route path='listBlog' element={<ListBlog />} />
           <Route path='comments' element={<Comments />} />
+          <Route
+            path='analytics'
+            element={<Suspense fallback={<Loader />}><Analytics /></Suspense>}
+          />
         </Route>
       </Routes>
     </MotionConfig>
