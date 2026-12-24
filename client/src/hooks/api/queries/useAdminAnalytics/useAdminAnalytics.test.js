@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { useAdminAnalytics } from '.'
 import { adminApi } from '../../../../api'
 
@@ -43,5 +43,20 @@ describe('useAdminAnalytics', () => {
     expect(result.current.forbidden).toBe(true)
     expect(result.current.analytics).toBeNull()
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late 403 of an earlier month', async () => {
+    let rejectOld
+    adminApi.getAnalytics
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectOld = reject }))
+      .mockResolvedValueOnce({ data: body })
+    const { result, rerender } = renderHook(({ month }) => useAdminAnalytics({ month }), {
+      initialProps: { month: '2026-04' }
+    })
+    rerender({ month: '2026-05' })
+    await waitFor(() => expect(result.current.analytics).toEqual(body))
+
+    await act(async () => rejectOld({ response: { status: 403 } }))
+    expect(result.current.forbidden).toBe(false)
   })
 })

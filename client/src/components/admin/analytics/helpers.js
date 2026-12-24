@@ -49,10 +49,13 @@ export const TREND_LABELS = {
 }
 
 // The rising category with the biggest forecast audience gets the signal tone.
+// Without a views forecast (null for every category at once) posts decide.
+const forecastSize = (item) => item.forecastViews ?? item.forecastPosts
+
 export const pickTopRising = (categories = []) =>
   categories
     .filter((item) => item.trend === 'rising')
-    .reduce((best, item) => (!best || item.forecastViews > best.forecastViews ? item : best), null)
+    .reduce((best, item) => (!best || forecastSize(item) > forecastSize(best) ? item : best), null)
 
 const ACTION_PHRASES = {
   login: 'logged in',

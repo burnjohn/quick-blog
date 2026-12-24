@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useApiQuery } from '../../../core'
 import { adminApi } from '../../../../api'
 import { MESSAGES } from '../../../../constants/messages'
@@ -8,20 +8,17 @@ import { MESSAGES } from '../../../../constants/messages'
 export function useAdminAnalytics({ month, enabled = true } = {}) {
   const [forbidden, setForbidden] = useState(false)
 
-  const request = useCallback(async () => {
+  const request = () => {
     setForbidden(false)
-    try {
-      return await adminApi.getAnalytics(month)
-    } catch (err) {
-      if (err?.response?.status === 403) setForbidden(true)
-      throw err
-    }
-  }, [month])
+    return adminApi.getAnalytics(month)
+  }
 
   const { data, loading, error, refetch } = useApiQuery(request, {
     enabled,
     dependencies: [month],
     showErrorToast: false,
+    // useApiQuery skips callbacks of outdated requests, so a late 403 cannot restrict a newer month
+    onError: (_message, err) => setForbidden(err?.response?.status === 403),
     errorMessage: MESSAGES.ERROR_FETCH_ANALYTICS
   })
 

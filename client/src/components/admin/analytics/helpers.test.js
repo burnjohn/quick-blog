@@ -49,6 +49,14 @@ describe('analytics helpers', () => {
     expect(pickTopRising([{ trend: 'stable' }])).toBeNull()
   })
 
+  it('ranks rising topics by posts while views have no forecast', () => {
+    const categories = [
+      { category: 'Finance', trend: 'rising', forecastPosts: 2.1, forecastViews: null },
+      { category: 'Technology', trend: 'rising', forecastPosts: 9.9, forecastViews: null }
+    ]
+    expect(pickTopRising(categories).category).toBe('Technology')
+  })
+
   it('phrases actions in English', () => {
     expect(actionPhrase('blog.publish')).toBe('published')
     expect(actionPhrase('login')).toBe('logged in')

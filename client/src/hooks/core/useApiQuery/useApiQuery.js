@@ -63,7 +63,7 @@ export function useApiQuery(apiCall, options = {}) {
       }
       
       if (onError) {
-        onError(errMsg)
+        onError(errMsg, err)
       }
     } finally {
       if (!isStale()) setLoading(false)
