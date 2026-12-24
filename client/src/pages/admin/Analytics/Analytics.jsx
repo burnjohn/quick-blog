@@ -56,9 +56,6 @@ function Analytics() {
         <AnalyticsSection id='analytics-people' kicker='Team' title='People' note='What each account did this month' index={5}>
           <UserActivityTable users={analytics.users} />
         </AnalyticsSection>
-        <AnalyticsSection id='analytics-feed' kicker='Log' title='Activity feed' note='All time, newest first' index={6}>
-          <ActivityFeed users={analytics.users} />
-        </AnalyticsSection>
       </>
     )
   }
@@ -69,6 +66,12 @@ function Analytics() {
         {!restricted && <MonthPicker value={selected} onChange={goToMonth} />}
       </AdminPageHeader>
       {renderBody()}
+      {/* Outside renderBody: the feed is all-time, so a month change must not reset its filters and page. */}
+      {!restricted && analytics && (
+        <AnalyticsSection id='analytics-feed' kicker='Log' title='Activity feed' note='All time, newest first' index={6}>
+          <ActivityFeed users={analytics.users} />
+        </AnalyticsSection>
+      )}
     </div>
   )
 }

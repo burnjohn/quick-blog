@@ -215,6 +215,31 @@ describe('Analytics page', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'October 2026' }, { timeout: 2000 })).toBeInTheDocument()
   })
 
+  it('keeps the feed filters and page when the month changes', async () => {
+    const user = userEvent.setup()
+    renderPage('/admin/analytics?month=2026-11')
+    await screen.findByText('Page 1 of 3', {}, { timeout: 2000 })
+    await user.selectOptions(screen.getByLabelText('User'), 'u2')
+    await user.selectOptions(screen.getByLabelText('Action'), 'blog.publish')
+    await user.click(screen.getByRole('button', { name: 'Next →' }))
+    await screen.findByText('Story on page 2')
+    const feedRequests = activityRequests.length
+
+    // A month that fails first, then loads on retry
+    analyticsHandler = () => HttpResponse.json({ success: false, message: 'Boom' }, { status: 500 })
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    await screen.findByRole('alert', {}, { timeout: 2000 })
+    analyticsHandler = () => HttpResponse.json(makeAnalytics({ month: '2026-10' }))
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('heading', { level: 2, name: 'October 2026' }, { timeout: 2000 })
+
+    expect(screen.getByLabelText('User')).toHaveValue('u2')
+    expect(screen.getByLabelText('Action')).toHaveValue('blog.publish')
+    expect(screen.getByText('Page 2 of 3')).toBeInTheDocument()
+    // The feed is all-time, so a month change does not reload it
+    expect(activityRequests).toHaveLength(feedRequests)
+  })
+
   it('uses the UTC month near a month boundary in UTC+3', async () => {
     // 2026-12-01 00:30 in UTC+3 is still 2026-11-30 21:30 UTC.
     vi.setSystemTime(new Date('2026-12-01T00:30:00+03:00'))
