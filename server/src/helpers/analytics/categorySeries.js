@@ -12,7 +12,7 @@ const toNested = (rows) => {
 
 // Monthly posts written and views per category for `months` (consecutive, oldest first).
 // Also returns every known category (all Blog categories plus any seen in PostView)
-// and `viewsSince`: the month of the first stored view, null when there is none.
+// and `viewsSince`: the UTC day of the first stored view, null when there is none.
 export const getCategorySeries = async (months) => {
   const { start } = monthBounds(months[0])
   const { end } = monthBounds(months.at(-1))
@@ -40,6 +40,6 @@ export const getCategorySeries = async (months) => {
     postsByCategory: toNested(postRows),
     viewsByCategory: toNested(viewRows),
     categories: [...new Set([...blogCategories, ...viewCategories])],
-    viewsSince: firstView?.day.slice(0, 7) ?? null
+    viewsSince: firstView?.day ?? null
   }
 }

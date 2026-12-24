@@ -8,7 +8,7 @@ import PostView from '../src/models/PostView.js'
 
 const months = ['2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06']
 const series = (values) => Object.fromEntries(months.map((m, i) => [m, values[i]]))
-const run = (posts, views, viewsSince = months[0]) =>
+const run = (posts, views, viewsSince = `${months[0]}-01`) =>
   forecastCategories({
     months,
     viewsSince,
@@ -56,21 +56,28 @@ describe('forecastCategories', () => {
   })
 
   it('leaves months before view tracking out of the views trend and forecast', () => {
-    const result = run([2, 2, 2, 2, 2, 2], [0, 0, 0, 20, 20, 20], '2025-04')
+    const result = run([2, 2, 2, 2, 2, 2], [0, 0, 0, 20, 20, 20], '2025-04-01')
     expect(result.views).toEqual([null, null, null, 20, 20, 20])
     expect(result.trend).toBe('stable')
     expect(result.forecastViews).toBe(20)
-    expect(result.reason).toBe('Posts held at about 2 per month over the last 6 months and views held steady over the 3 months tracked.')
+    expect(result.reason).toBe('Posts held at about 2 per month over the last 6 months and views held steady over the 3 full months tracked.')
+  })
+
+  it('shows the partial first month of tracking but keeps it out of the trend', () => {
+    const result = run([2, 2, 2, 2, 2, 2], [0, 3, 30, 30, 30, 30], '2025-02-27')
+    expect(result.views).toEqual([null, 3, 30, 30, 30, 30])
+    expect(result.trend).toBe('stable')
+    expect(result.forecastViews).toBe(30)
   })
 
   it('counts a tracked month without views as zero', () => {
-    const result = run([2, 2, 2, 2, 2, 2], [0, 0, 60, 30, 0, 0], '2025-03')
+    const result = run([2, 2, 2, 2, 2, 2], [0, 0, 60, 30, 0, 0], '2025-03-01')
     expect(result.views).toEqual([null, null, 60, 30, 0, 0])
     expect(result.trend).toBe('falling')
   })
 
   it.each([
-    ['2 tracked months', [0, 0, 0, 0, 5, 50], '2025-05'],
+    ['2 tracked months', [0, 0, 0, 0, 5, 50], '2025-05-01'],
     ['no views ever', [0, 0, 0, 0, 0, 0], null]
   ])('scores posts only with %s', (_, views, viewsSince) => {
     const result = run([2, 2, 2, 2, 2, 2], views, viewsSince)
@@ -84,7 +91,7 @@ describe('forecastCategories', () => {
       months,
       postsByCategory: { Zed: series([1, 1, 1, 1, 1, 1]) },
       viewsByCategory: {},
-      viewsSince: months[0],
+      viewsSince: `${months[0]}-01`,
       categories: ['Zed', 'Alpha']
     })
     expect(result.map((r) => r.category)).toEqual(['Alpha', 'Zed'])

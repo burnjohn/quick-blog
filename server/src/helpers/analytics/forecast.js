@@ -1,6 +1,7 @@
 // Pure topic forecast: least-squares line over 6 monthly points per category.
 // Input series are `{ [category]: { 'YYYY-MM': number } }`; missing months count as 0,
-// except views before `viewsSince` (the first tracked month): those are null, not zero.
+// except views in months before `viewsSince` (the first tracked day): those are null, not zero.
+// The month tracking started in is shown, but a partial one is left out of the views line.
 
 export const MIN_ACTIVE_MONTHS = 3
 export const MIN_TRACKED_MONTHS = 3 // fewer tracked months give no views trend
@@ -59,7 +60,7 @@ const describePosts = (posts) => {
 const describeViews = (views) => {
   const [first, last] = halves(views)
   if (first === 0 && last === 0) return 'there were no views'
-  if (first === 0) return 'views appeared in recent months'
+  if (first === 0) return 'views picked up from zero'
   const change = Math.round(((last - first) / first) * 100)
   if (change === 0) return 'views held steady'
   return `views ${change > 0 ? 'rose' : 'fell'} ${Math.abs(change)}%`
@@ -74,7 +75,7 @@ const buildReason = (trend, posts, views, activeMonths) => {
     return `${describePosts(posts)} ${period}. Views have not been tracked long enough to show a trend.`
   }
   if (views.length < posts.length) {
-    return `${describePosts(posts)} ${period} and ${describeViews(views)} over the ${views.length} months tracked.`
+    return `${describePosts(posts)} ${period} and ${describeViews(views)} over the ${views.length} full months tracked.`
   }
   return `${describePosts(posts)} and ${describeViews(views)} ${period}.`
 }
@@ -88,8 +89,8 @@ export const forecastCategories = ({ months, postsByCategory, viewsByCategory, v
 
   return [...names].sort().map((category) => {
     const posts = months.map((m) => postsByCategory[category]?.[m] || 0)
-    const views = months.map((m) => (viewsSince && m >= viewsSince ? viewsByCategory[category]?.[m] || 0 : null))
-    const tracked = views.filter((v) => v !== null)
+    const views = months.map((m) => (viewsSince && `${m}-31` >= viewsSince ? viewsByCategory[category]?.[m] || 0 : null))
+    const tracked = views.filter((_, i) => viewsSince && `${months[i]}-01` >= viewsSince)
     const hasViewsTrend = tracked.length >= MIN_TRACKED_MONTHS
     const activeMonths = months.filter((_, i) => posts[i] > 0 || views[i] > 0).length
     const trend = activeMonths < MIN_ACTIVE_MONTHS ? 'insufficient' : classify(posts, hasViewsTrend ? tracked : [])
