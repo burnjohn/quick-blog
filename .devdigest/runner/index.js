@@ -14951,7 +14951,7 @@ function sliceDiff(diff, path) {
     return `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}`;
 }
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/helpers/util.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/util.js
 var util;
 (function (util) {
     util.assertEqual = (_) => { };
@@ -15086,7 +15086,7 @@ const getParsedType = (data) => {
     }
 };
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/ZodError.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/ZodError.js
 
 const ZodIssueCode = util.arrayToEnum([
     "invalid_type",
@@ -15221,7 +15221,7 @@ ZodError.create = (issues) => {
     return error;
 };
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/locales/en.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/locales/en.js
 
 
 const errorMap = (issue, _ctx) => {
@@ -15332,7 +15332,7 @@ const errorMap = (issue, _ctx) => {
 };
 /* harmony default export */ const en = (errorMap);
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/errors.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/errors.js
 
 let overrideErrorMap = en;
 
@@ -15343,7 +15343,7 @@ function getErrorMap() {
     return overrideErrorMap;
 }
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/helpers/errorUtil.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/errorUtil.js
 var errorUtil;
 (function (errorUtil) {
     errorUtil.errToObj = (message) => typeof message === "string" ? { message } : message || {};
@@ -15351,7 +15351,7 @@ var errorUtil;
     errorUtil.toString = (message) => typeof message === "string" ? message : message?.message;
 })(errorUtil || (errorUtil = {}));
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/helpers/parseUtil.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/helpers/parseUtil.js
 
 
 const makeIssue = (params) => {
@@ -15462,7 +15462,7 @@ const isDirty = (x) => x.status === "dirty";
 const isValid = (x) => x.status === "valid";
 const isAsync = (x) => typeof Promise !== "undefined" && x instanceof Promise;
 
-;// CONCATENATED MODULE: ../server/node_modules/zod/v3/types.js
+;// CONCATENATED MODULE: ../server/node_modules/.pnpm/zod@3.25.76/node_modules/zod/v3/types.js
 
 
 
@@ -35799,6 +35799,9 @@ class OpenRouterProvider {
                 // OpenRouter usage accounting — ask it to return the REAL generation
                 // cost (USD) in `usage.cost`, instead of estimating from a price book.
                 ...(this.id === 'openrouter' ? { usage: { include: true } } : {}),
+                // Inworld serves reasoning models with zero reasoning tokens, even when
+                // an effort is requested, and the review quality collapses.
+                ...(this.id === 'openrouter' ? { provider: { ignore: ['inworld'] } } : {}),
             });
             // OpenRouter can return HTTP 200 with no `choices` (an upstream provider
             // error / moderation / free-tier limit in the body) — surface it.
