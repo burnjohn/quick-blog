@@ -152,6 +152,7 @@ describe('GET /api/admin/analytics forecast wiring', () => {
     const res = await request(app).get('/api/admin/analytics').query({ month }).set(headers)
     const category = res.body.forecast.categories.find((c) => c.category === 'Technology')
     expect(category.views).toEqual([null, null, 0, 0, 1, 0])
+    expect(category.forecastViews).toBe(0.3) // line over the 3 full months only
   })
 
   it('returns an empty category list when there is no data', async () => {
