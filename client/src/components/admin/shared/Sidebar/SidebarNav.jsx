@@ -3,7 +3,8 @@ import { NavLink } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react' // eslint-disable-line no-unused-vars
 import { classNames } from '../../../../utils/helpers'
 import { SLIDE_TRANSITION } from '../motion'
-import { NAV_ITEMS } from './navItems'
+import { useAppContext } from '../../../../context/AppContext'
+import { getNavItems } from './navItems'
 
 const LABEL_MOTION = {
   initial: { opacity: 0, x: -8 },
@@ -19,9 +20,11 @@ const linkClass = ({ isActive }) => classNames(
 // Admin nav links. The signal block behind the active link slides between
 // items (shared layoutId). `indicatorId` must differ per mounted instance.
 function SidebarNav({ collapsed = false, indicatorId, onNavigate }) {
+  const { role } = useAppContext()
+
   return (
     <ul className='flex flex-col gap-1'>
-      {NAV_ITEMS.map((item) => (
+      {getNavItems(role).map((item) => (
         <li key={item.to}>
           <NavLink
             to={item.to}

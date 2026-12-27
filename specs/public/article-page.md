@@ -1,12 +1,12 @@
 # Spec: Article page
 **Spec ID:** SPEC-ART-1   **Status:** As-built (jarvis/T-25, 2026-12-04)
-**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/routes/blogRoutes.js`, `server/src/middleware/auth.js` (`optionalAuth`), `server/src/models/Blog.js` (`views`)
+**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `client/src/hooks/api/mutations/useRecordView/useRecordView.js`, `server/src/controllers/blogController.js` (`getBlogById`), `server/src/controllers/viewController.js`, `server/src/routes/blogRoutes.js`, `server/src/middleware/auth.js` (`optionalAuth`), `server/src/models/Blog.js` (`views`)
 
 ## Summary
 `/blog/:id` shows one post as a long-form article: a newspaper header with the view count, the reading time and the byline, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
 
 ## Scope / Out of scope
-**In scope:** `GET /api/blog/:blogId` and its view counter; loading, error and not-found states; header, cover, body, outline/contents, share, reading progress bar; Read next; page transition.
+**In scope:** `GET /api/blog/:blogId` and its view counter; the analytics view ping `POST /api/blog/view`; loading, error and not-found states; header, cover, body, outline/contents, share, reading progress bar; Read next; page transition.
 
 **Out of scope:**
 - How comments are listed and submitted ([comments.md](comments.md)). This spec covers only where they sit on the page.
@@ -92,6 +92,11 @@
 |----|-------------|
 | AC-ART-34 | THE title SHALL scale through `text-5xl`, `sm:text-7xl` and `lg:text-8xl`. On `lg` THE header SHALL use a 9/3 split (title / byline box); below `lg` the byline box SHALL sit under the title as a horizontal strip. |
 
+### View tracking
+| ID | Requirement |
+|----|-------------|
+| AC-ART-38 | WHEN a published post has loaded THE SYSTEM SHALL send one `POST /api/blog/view` with `{ blogId }` for it (once per post id, also under React StrictMode), without a toast, and SHALL ignore a failure silently. WHEN the post is not published THE SYSTEM SHALL send nothing. The server contract is in [../admin/analytics.md](../admin/analytics.md) AC-ANLT-01…07. |
+
 ## Contracts
 ```http
 GET /api/blog/:blogId
@@ -100,6 +105,12 @@ GET /api/blog/:blogId
 500 { "success": false, "message": "Cast to ObjectId failed for value \"<id>\" ...", "stack"?: "..." }   // malformed id; stack only when NODE_ENV=development
 ```
 `Blog` as in [home-front-page.md](home-front-page.md#contracts).
+
+```http
+POST /api/blog/view   { "blogId": "<id>" }
+200 { "success": true, "message": "View recorded" }
+```
+Other responses (`400`, `404`, `429`) are listed in [../admin/analytics.md](../admin/analytics.md#contracts).
 
 ## Edge cases
 - **Logged-in panel user opens an article:** the client sends the stored token, so the view is not counted and the page shows the current count.
@@ -111,6 +122,7 @@ GET /api/blog/:blogId
 - **Headings with the same text:** the ids become `section-x`, `section-x-<n>`, and so on.
 - **A heading of only symbols** (slug is empty): the id falls back to `section-<index + 1>`.
 - **Published list not loaded yet, or failed:** Read next is empty and hidden; it appears once `AppContext.blogs` arrives.
+- **Revisiting the same article** the same day sends another request, but the server stores at most one view per visitor, post and UTC day.
 - **Moving between articles through Read next:** `useBlog` goes back to loading, so the full-screen Loader replaces the page until the new post arrives.
 
 ## Known gaps
@@ -126,4 +138,5 @@ GET /api/blog/:blogId
 
 ## Related specs
 - [comments.md](comments.md): discussion section
+- [../admin/analytics.md](../admin/analytics.md): how the recorded views are stored and shown
 - [home-front-page.md](home-front-page.md): Navbar, Footer, shared motion rules, `GET /api/blog/all`

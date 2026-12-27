@@ -20,6 +20,18 @@ export const adminApi = {
   // Get all comments (admin view)
   getComments: async () => {
     return await axios.get(API_ENDPOINTS.ADMIN_COMMENTS)
+  },
+
+  // Analytics for a month (YYYY-MM); omit month for the server default
+  getAnalytics: async (month) => {
+    return await axios.get(API_ENDPOINTS.ADMIN_ANALYTICS, {
+      params: month ? { month } : undefined
+    })
+  },
+
+  // Paginated activity feed
+  getActivity: async (params = {}) => {
+    return await axios.get(API_ENDPOINTS.ADMIN_ANALYTICS_ACTIVITY, { params })
   }
 }
 

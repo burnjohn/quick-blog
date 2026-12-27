@@ -12,6 +12,11 @@ export const blogApi = {
     return await axios.get(API_ENDPOINTS.BLOG_BY_ID(id))
   },
 
+  // Record a view of a published blog
+  recordView: async (blogId) => {
+    return await axios.post(API_ENDPOINTS.BLOG_VIEW, { blogId })
+  },
+
   // Create new blog
   create: async (formData) => {
     return await axios.post(API_ENDPOINTS.BLOG_CREATE, formData, {

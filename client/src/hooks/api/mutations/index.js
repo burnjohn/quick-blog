@@ -3,3 +3,4 @@ export { useBlogGenerator } from './useBlogGenerator'
 export { useBlogActions } from './useBlogActions'
 export { useCommentActions } from './useCommentActions'
 
+export { useRecordView } from './useRecordView'

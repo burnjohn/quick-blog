@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import toast from 'react-hot-toast'
 import { useApiQuery } from '.'
 
 vi.mock('react-hot-toast', () => ({
@@ -33,5 +34,52 @@ describe('useApiQuery', () => {
 
     expect(result.current.loading).toBe(false)
     expect(mockApiCall).not.toHaveBeenCalled()
+  })
+
+  describe('when a newer request has started', () => {
+    const setup = () => {
+      const calls = {}
+      const callbacks = { onSuccess: vi.fn(), onError: vi.fn() }
+      const hook = renderHook(
+        ({ month }) => useApiQuery(
+          () => new Promise((resolve, reject) => { calls[month] = { resolve, reject } }),
+          { dependencies: [month], ...callbacks }
+        ),
+        { initialProps: { month: 'old' } }
+      )
+      hook.rerender({ month: 'new' })
+      return { ...hook, calls, callbacks }
+    }
+    const ok = (month) => ({ data: { success: true, month } })
+
+    it('ignores an older response that arrives last', async () => {
+      const { result, calls, callbacks } = setup()
+      await act(async () => calls.new.resolve(ok('new')))
+      await act(async () => calls.old.resolve(ok('old')))
+
+      expect(result.current.data.month).toBe('new')
+      expect(callbacks.onSuccess).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores an older response that arrives first and keeps loading', async () => {
+      const { result, calls } = setup()
+      await act(async () => calls.old.resolve(ok('old')))
+      expect(result.current.data).toBeNull()
+      expect(result.current.loading).toBe(true)
+
+      await act(async () => calls.new.resolve(ok('new')))
+      expect(result.current.data.month).toBe('new')
+      expect(result.current.loading).toBe(false)
+    })
+
+    it('ignores an older failure', async () => {
+      const { result, calls, callbacks } = setup()
+      await act(async () => calls.new.resolve(ok('new')))
+      await act(async () => calls.old.reject(new Error('late')))
+
+      expect(result.current.error).toBeNull()
+      expect(toast.error).not.toHaveBeenCalled()
+      expect(callbacks.onError).not.toHaveBeenCalled()
+    })
   })
 })

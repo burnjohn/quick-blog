@@ -9,7 +9,7 @@ import ArticleNotFound from '../../../components/blog/ArticleNotFound'
 import { buildArticleOutline, getRelatedPosts } from '../../../components/blog/helpers'
 import { CommentList, CommentForm } from '../../../components/comment'
 import { Loader } from '../../../components/ui'
-import { useBlog, useComments } from '../../../hooks'
+import { useBlog, useComments, useRecordView } from '../../../hooks'
 import { useAppContext } from '../../../context/AppContext'
 import { ROUTES } from '../../../constants/routes'
 
@@ -29,6 +29,7 @@ function BlogDetail() {
   const { id } = useParams()
   const { blog, loading: blogLoading, error } = useBlog(id)
   const { comments, addComment } = useComments(id)
+  useRecordView(blog)
   const { blogs = [] } = useAppContext()
 
   // Parsing the article HTML is the one non-trivial computation on this page

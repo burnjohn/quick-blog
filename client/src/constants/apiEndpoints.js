@@ -5,6 +5,7 @@ export const API_ENDPOINTS = {
   BLOG_CREATE: '/api/blog',
   BLOG_UPDATE: (id) => `/api/blog/${id}`,
   BLOG_DELETE: (id) => `/api/blog/${id}`,
+  BLOG_VIEW: '/api/blog/view',
   
   // Comment endpoints
   COMMENTS_BY_BLOG: '/api/blog/comments',
@@ -16,6 +17,8 @@ export const API_ENDPOINTS = {
   ADMIN_LOGIN: '/api/admin/login',
   ADMIN_STATS: '/api/admin/stats',
   ADMIN_BLOGS: '/api/admin/blogs',
-  ADMIN_COMMENTS: '/api/admin/comments'
+  ADMIN_COMMENTS: '/api/admin/comments',
+  ADMIN_ANALYTICS: '/api/admin/analytics',
+  ADMIN_ANALYTICS_ACTIVITY: '/api/admin/analytics/activity'
 }
 

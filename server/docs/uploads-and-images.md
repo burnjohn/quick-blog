@@ -49,7 +49,7 @@ These run in `getAllBlogs`, `getBlogById`, `addBlog`, `getAllBlogsAdmin`, `getDa
 
 - Optional. It is not listed in `.env.example`.
 - If unset, the base URL comes from the request's `Host` header. With direct calls to `localhost:5001`, that gives `http://localhost:5001/uploads/...`.
-- Set it when the API is behind a proxy or CDN, or when the public hostname differs from `Host`. No `trust proxy` is configured, so `req.protocol` is `http` behind a TLS-terminating proxy.
+- Set it when the API is behind a proxy or CDN, or when the public hostname differs from `Host`. Behind a TLS-terminating proxy `req.protocol` is `http` unless [`TRUST_PROXY`](./auth-and-security.md#trust-proxy) is set.
 - Covered by `tests/imageUrl.test.js`.
 
 ## Static serving

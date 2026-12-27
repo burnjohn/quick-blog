@@ -1,0 +1,8 @@
+{
+  "name": "quick-blog",
+  "private": true,
+  "description": "Root helper scripts: run the client and server test suites together.",
+  "scripts": {
+    "test": "npm --prefix server test && npm --prefix client test"
+  }
+}
