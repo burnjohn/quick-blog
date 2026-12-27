@@ -13,13 +13,13 @@ import {
 import upload from '../middleware/multer.js'
 import auth, { optionalAuth } from '../middleware/auth.js'
 import { commentLimiter, generateLimiter } from '../middleware/rateLimiter.js'
-import { validateComment, validateBlogInput } from '../validators/blogValidator.js'
+import { validateBlogId, validateComment, validateBlogInput } from '../validators/blogValidator.js'
 
 const blogRouter = express.Router()
 
 // Public routes
 blogRouter.get('/all', getAllBlogs)
-blogRouter.get('/:blogId', optionalAuth, getBlogById)
+blogRouter.get('/:blogId', validateBlogId, optionalAuth, getBlogById)
 blogRouter.post('/add-comment', commentLimiter, validateComment, addComment)
 blogRouter.post('/comments', getBlogComments)
 

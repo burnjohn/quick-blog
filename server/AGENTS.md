@@ -12,11 +12,11 @@ Express 5 + Mongoose 8 API, ES modules only (`"type": "module"`). Human overview
 | `src/controllers/` | `appController`, `adminController`, `blogController` |
 | `src/models/` | `User`, `Blog`, `Comment` |
 | `src/middleware/` | `auth`, `errorHandler` (`notFound`, `errorHandler`), `multer`, `rateLimiter` |
-| `src/validators/` | `blogValidator` (`validateBlogInput`, `validateComment`) |
+| `src/validators/` | `blogValidator` (`validateBlogId`, `validateBlogInput`, `validateComment`) |
 | `src/helpers/` | `asyncHandler`, `response` |
 | `src/utils/` | `httpLogger`, `dbLogger`, `imageUrl` |
 | `src/configs/` | `db.js`, `gemini.js` |
-| `src/constants/messages.js` | `SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS` (not imported by any route code yet) |
+| `src/constants/messages.js` | `SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS` (used by `validateBlogId` only so far) |
 | `fixtures/`, `scripts/seed.js` | seed data and seeder. `scripts/gen-covers.mjs` regenerates SVG covers |
 | `migrations/` | migrate-mongo (currently cannot load; see docs/data-model.md) |
 | `init-scripts/` | Docker first-run validators and indexes |
@@ -55,13 +55,13 @@ There is no lint or build step for the server. Before finishing a change, run `n
   - `sendSuccess(res, data = {}, message = 'Success', statusCode = 200)` returns `{ success: true, message, ...data }`
   - `sendError(res, message = 'Error', statusCode = 400)` returns `{ success: false, message }`
   - `sendData(res, data, count = null)` returns `{ success: true, count?, ...data }`
-- Use the helpers in new code. The existing controllers (`blogController`, `adminController`) call `res.status().json()` inline and the helpers are only exercised by `tests/response.test.js`; leave those handlers unless you are already changing them.
+- Use the helpers in new code. The existing controllers (`blogController`, `adminController`) call `res.status().json()` inline (only `validateBlogId` uses `sendError`); leave those handlers unless you are already changing them.
 - Keep the envelope flat: payload keys sit next to `success`, not under `data`. `count` accompanies lists.
 
 ### Validation
 - Validators live in `src/validators/` as middleware that respond 400 or call `next()`.
-- Accept only expected types: reject arrays and objects, coerce explicitly, check bounds, then attach parsed values to `req` for the controller. The existing `blogValidator.js` checks presence and length only, so do not copy it as-is.
-- Validate body, query and params before touching the database. Malformed ObjectIds currently become 500s, so validate ids in new endpoints.
+- Accept only expected types: reject arrays and objects, coerce explicitly, check bounds, then attach parsed values to `req` for the controller. The existing `validateBlogInput` and `validateComment` check presence and length only, so do not copy them as-is.
+- Validate body, query and params before touching the database. An unvalidated malformed ObjectId becomes a 500, so validate ids in new endpoints (`validateBlogId` checks `req.params.blogId`).
 
 ### Data
 - Models are PascalCase singular files with `timestamps: true`. Declare defaults, enums and indexes in the schema, and add a migration for indexes on existing collections.

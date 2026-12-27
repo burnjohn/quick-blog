@@ -68,15 +68,14 @@ export const getAllBlogs = asyncHandler(async (req, res) => {
 
 export const getBlogById = asyncHandler(async (req, res) => {
   const { blogId } = req.params
-  // Count only reader views: panel users (valid JWT) and unpublished drafts are not counted
-  let blog = req.user
-    ? null
+  // Panel users (valid JWT) can read drafts and are not counted; everyone else gets published posts only
+  const blog = req.user
+    ? await Blog.findById(blogId)
     : await Blog.findOneAndUpdate(
       { _id: blogId, isPublished: true },
       { $inc: { views: 1 } },
       { new: true, timestamps: false } // a view is not an edit: keep updatedAt
     )
-  blog ??= await Blog.findById(blogId)
   if (!blog) {
     return res.status(404).json({ success: false, message: 'Blog not found' })
   }

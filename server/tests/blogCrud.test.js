@@ -60,6 +60,20 @@ describe('Blog CRUD', () => {
       expect(res.status).toBe(404)
       expect(res.body.success).toBe(false)
     })
+
+    // 'twelve-chars' is castable to an ObjectId, so a looser check would let it through
+    it.each(['not-a-valid-objectid', 'twelve-chars', 'z'.repeat(24)])(
+      'returns a clean 400 for the malformed id %s, with or without a token',
+      async (id) => {
+        const anonymous = await request(app).get(`/api/blog/${id}`)
+        const loggedIn = await request(app).get(`/api/blog/${id}`).set(authHeader(token))
+
+        for (const res of [anonymous, loggedIn]) {
+          expect(res.status).toBe(400)
+          expect(res.body).toEqual({ success: false, message: 'Invalid blog ID' })
+        }
+      }
+    )
   })
 
   describe('POST /api/blog/delete', () => {

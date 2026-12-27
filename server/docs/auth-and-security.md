@@ -47,7 +47,7 @@ Where it applies:
 
 ### `optionalAuth` middleware (`src/middleware/auth.js`)
 
-For public routes that behave differently for panel users. Same token parsing as `auth`; a valid token sets `req.user`, while a missing, invalid or expired token leaves `req.user` unset. It never responds 401, so the client's 401 handler never redirects a reader. Used on `GET /api/blog/:blogId` to skip view counting for panel users.
+For public routes that behave differently for panel users. Same token parsing as `auth`; a valid token sets `req.user`, while a missing, invalid or expired token leaves `req.user` unset. It never responds 401, so the client's 401 handler never redirects a reader. Used on `GET /api/blog/:blogId` to show drafts to panel users only and to skip view counting for them.
 
 ### Roles
 
@@ -92,8 +92,9 @@ Validators in `src/validators/` are Express middleware. They either respond 400 
 |-----------|---------|-------------|
 | `validateBlogInput` | `POST /api/blog/add` (after Multer) | `{ success: false, message: 'Validation failed', errors: [...] }` |
 | `validateComment` | `POST /api/blog/add-comment` | same |
+| `validateBlogId` | `GET /api/blog/:blogId` | `{ success: false, message: 'Invalid blog ID' }` |
 
-Both validators check presence and minimum length only; they do not check types. New validators should accept only strings (rejecting arrays and objects), parse values and attach them to `req` for the controller. Express 5's default `simple` query parser already prevents `?a[$gt]=1` from becoming an object, but JSON bodies can still carry objects.
+`validateBlogInput` and `validateComment` check presence and minimum length only; they do not check types. New validators should accept only strings (rejecting arrays and objects), parse values and attach them to `req` for the controller. Express 5's default `simple` query parser already prevents `?a[$gt]=1` from becoming an object, but JSON bodies can still carry objects.
 
 ## Error handling and response helpers
 
@@ -109,7 +110,7 @@ Both validators check presence and minimum length only; they do not check types.
 | `sendError` | `(res, message = 'Error', statusCode = 400)` | `{ success: false, message }` |
 | `sendData` | `(res, data, count = null)` | `{ success: true, count?, ...data }`, status 200 |
 
-No controller uses these helpers yet; only `tests/response.test.js` exercises them. The blog and admin controllers call `res.status(...).json(...)` directly with inline strings. `src/constants/messages.js` (`SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS`) is not imported anywhere.
+Of these, only `sendError` is used so far, by `validateBlogId`; no controller uses the helpers yet. The blog and admin controllers call `res.status(...).json(...)` directly with inline strings. `src/constants/messages.js` (`SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS`) is imported only by `src/validators/blogValidator.js`.
 
 ## Logging
 

@@ -11,9 +11,9 @@ Every route the server exposes today, read from `src/routes/*.js` and the contro
 | Auth | `Authorization: Bearer <jwt>`. A raw token without the `Bearer ` prefix is also accepted | `src/middleware/auth.js` |
 | Global rate limit | 100 requests per minute per IP on everything under `/api` (`server.js` only; the test app has none) | `src/middleware/rateLimiter.js` (`apiLimiter`) |
 | Success envelope | `{ "success": true, ... }`. Payload keys sit at the top level, not under `data` | controllers |
-| Error envelope | `{ "success": false, "message": "..." }`. Validators add `errors: string[]`. In `NODE_ENV=development` the error handler adds `stack` | `src/middleware/errorHandler.js` |
+| Error envelope | `{ "success": false, "message": "..." }`. `validateBlogInput` and `validateComment` add `errors: string[]`. In `NODE_ENV=development` the error handler adds `stack` | `src/middleware/errorHandler.js` |
 | Image URLs | Every `image` field in a response is absolute (`SERVER_URL` or `protocol://host` + stored path) | `src/utils/imageUrl.js` |
-| IDs | MongoDB ObjectIds as 24-char hex strings. A malformed id fails with a 500 (CastError), not a 400 | see [Known gaps](#known-gaps) |
+| IDs | MongoDB ObjectIds as 24-char hex strings. A malformed id gets a 400 on `GET /api/blog/:blogId` and a 500 (CastError) on every other endpoint | see [Known gaps](#known-gaps) |
 
 Most write operations use `POST` with the id in the JSON body (`{ "id": "..." }`) instead of `PUT`/`DELETE` with the id in the path.
 
@@ -22,9 +22,10 @@ Most write operations use `POST` with the id in the JSON body (`{ "id": "..." }`
 | Status | When | Body |
 |--------|------|------|
 | 400 | Validator rejected input | `{ success: false, message: "Validation failed", errors: [...] }` (blog and comment validators) |
+| 400 | Malformed id on `GET /api/blog/:blogId` | `message`: `Invalid blog ID` |
 | 401 | Missing, invalid or expired token on a protected route | `message`: `No token provided`, `Invalid token` or `Token expired` |
 | 404 | Unknown route | `message`: `Route not found: <METHOD> <url>` |
-| 404 | Blog id is well formed but no document exists | `message`: `Blog not found` |
+| 404 | Blog id is well formed but no document exists, or it is a draft read without a valid token | `message`: `Blog not found` |
 | 429 | Rate limiter tripped | `message` from the limiter (see [auth-and-security.md](./auth-and-security.md#rate-limiting)); `RateLimit-*` headers are set |
 | 500 | Any thrown error: CastError, Multer error, Gemini error, CORS rejection | `message` is `err.message` |
 
@@ -79,20 +80,19 @@ Response 200:
 
 ### `GET /api/blog/:blogId`
 
-Returns one post by id and counts a view.
+Returns one post by id and counts a view. Drafts are returned only to callers with a valid token.
 
 | | |
 |-|-|
 | Auth | none required; `optionalAuth` reads a token if one is sent |
+| Validator | `validateBlogId` |
 | Params | `blogId`: ObjectId |
 | Controller | `blogController.getBlogById` |
 
-- View counting: WHEN the request has no valid token AND the post is published, `views` is incremented by 1 atomically and the response carries the new value. A valid token (any role, i.e. a panel user) or an unpublished post leaves `views` unchanged. An invalid or expired token is treated as no token (still 200).
+- View counting: WHEN the request has no valid token AND the post is published, `views` is incremented by 1 atomically and the response carries the new value. A valid token (any role, i.e. a panel user) leaves `views` unchanged. An invalid or expired token is treated as no token (still 200).
 - 200 `{ success: true, blog: { ...same shape as above } }`
-- 404 `{ success: false, message: "Blog not found" }`
-- 500 when `blogId` is not a valid ObjectId (CastError)
-
-This route does not check `isPublished`, so drafts can be read by anyone who knows the id. See [Known gaps](#known-gaps).
+- 400 `{ success: false, message: "Invalid blog ID" }` when `blogId` is not a 24-character hex string
+- 404 `{ success: false, message: "Blog not found" }` when no post has the id, or the post is a draft and the request has no valid token
 
 ## Comments
 
@@ -278,7 +278,7 @@ Sends `prompt + " Generate a blog content for this topic in simple text format"`
 |--------|------|------|---------------|-----------|
 | GET | `/` | – | – | – |
 | GET | `/api/blog/all` | – | – | – |
-| GET | `/api/blog/:blogId` | – | – | – |
+| GET | `/api/blog/:blogId` | optional JWT | – | `validateBlogId` |
 | POST | `/api/blog/add-comment` | – | `commentLimiter` | `validateComment` |
 | POST | `/api/blog/comments` | – | – | – |
 | POST | `/api/blog/add` | JWT | – | Multer + `validateBlogInput` |
@@ -299,8 +299,7 @@ Sends `prompt + " Generate a blog content for this topic in simple text format"`
 
 ## Known gaps
 
-- **Malformed ids return 500.** Mongoose `CastError` is not mapped to 400 or 404, and in development the response includes the stack trace (`errorHandler.js`). `tests/errorHandler.test.js` asserts the 500.
-- **Drafts are publicly readable.** `GET /api/blog/:blogId` does not filter on `isPublished`.
+- **Malformed ids return 500** on every endpoint except `GET /api/blog/:blogId`. Mongoose `CastError` is not mapped to 400 or 404, and in development the response includes the stack trace (`errorHandler.js`).
 - **No role checks.** `role` is in the JWT, but no middleware enforces it, so an `author` can moderate comments and delete any post.
 - **No input validation** on `/api/admin/login`, `/api/blog/comments`, `/delete`, `/publish`, `/unpublish` or the comment moderation routes. Non-string or missing ids fall through to Mongoose.
 - **Comments are not checked against their post.** `add-comment` accepts any well-formed ObjectId, including deleted or unpublished posts.
