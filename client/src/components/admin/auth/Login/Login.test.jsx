@@ -24,6 +24,7 @@ beforeAll(() => server.listen())
 afterEach(() => {
   server.resetHandlers()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
   localStorage.clear()
 })
 afterAll(() => server.close())
@@ -51,12 +52,13 @@ describe('Login', () => {
     expect(toast.success).toHaveBeenCalled()
   })
 
-  it('shows error toast on invalid credentials', async () => {
+  it('shows the server error on invalid credentials without reloading the page', async () => {
     server.use(
       http.post('http://localhost:5001/api/admin/login', () =>
-        HttpResponse.json({ message: 'Invalid credentials' }, { status: 401 })
+        HttpResponse.json({ success: false, message: 'Invalid Credentials' }, { status: 401 })
       )
     )
+    vi.stubGlobal('location', { href: 'http://localhost:3000/admin' })
 
     const user = userEvent.setup()
     render(<Login />)
@@ -66,9 +68,11 @@ describe('Login', () => {
     await user.click(screen.getByRole('button', { name: /login/i }))
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalled()
+      expect(toast.error).toHaveBeenCalledWith('Invalid Credentials')
     })
 
+    expect(window.location.href).toBe('http://localhost:3000/admin')
+    expect(screen.getByPlaceholderText('your email id')).toHaveValue('wrong@email.com')
     expect(mockSetToken).not.toHaveBeenCalled()
   })
 

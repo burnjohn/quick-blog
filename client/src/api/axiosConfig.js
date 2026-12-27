@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { API_ENDPOINTS } from '../constants/apiEndpoints'
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_BASE_URL,
@@ -30,7 +31,8 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // A 401 from login means wrong credentials, not a lost session: Login shows the error
+    if (error.response?.status === 401 && error.config?.url !== API_ENDPOINTS.ADMIN_LOGIN) {
       localStorage.removeItem('token')
       window.location.href = '/admin'
     }
