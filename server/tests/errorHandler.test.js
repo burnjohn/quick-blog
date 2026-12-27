@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import request from 'supertest'
 import app from '../src/app.js'
+import { errorHandler } from '../src/middleware/errorHandler.js'
 
 describe('Error Handling', () => {
   it('unknown route returns 404 with correct shape', async () => {
@@ -13,11 +14,14 @@ describe('Error Handling', () => {
     })
   })
 
-  it('invalid blog ID format triggers error handler', async () => {
-    const res = await request(app).get('/api/blog/not-a-valid-objectid')
+  it('errorHandler answers 500 with the error message when the error has no statusCode', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
 
-    // Mongoose CastError should be caught by asyncHandler and forwarded to errorHandler
-    expect(res.status).toBe(500)
-    expect(res.body.success).toBe(false)
+    errorHandler(new Error('Boom'), {}, res, vi.fn())
+
+    expect(res.status).toHaveBeenCalledWith(500)
+    expect(res.json).toHaveBeenCalledWith({ success: false, message: 'Boom' })
+    vi.restoreAllMocks()
   })
 })

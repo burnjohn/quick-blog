@@ -1,3 +1,16 @@
+import mongoose from 'mongoose'
+import { ERROR_MESSAGES } from '../constants/messages.js'
+import { sendError } from '../helpers/response.js'
+
+export const validateBlogId = (req, res, next) => {
+  // Not isValidObjectId: it also accepts any 12-character string
+  if (!mongoose.isObjectIdOrHexString(req.params.blogId)) {
+    return sendError(res, ERROR_MESSAGES.INVALID_BLOG_ID, 400)
+  }
+
+  next()
+}
+
 export const validateBlogInput = (req, res, next) => {
   const { title, description, category } = req.body.blog ? JSON.parse(req.body.blog) : {}
   const errors = []

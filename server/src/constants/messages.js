@@ -12,6 +12,7 @@ export const ERROR_MESSAGES = {
   INVALID_CREDENTIALS: 'Invalid credentials',
   MISSING_FIELDS: 'Missing required fields',
   BLOG_NOT_FOUND: 'Blog not found',
+  INVALID_BLOG_ID: 'Invalid blog ID',
   COMMENT_NOT_FOUND: 'Comment not found',
   UNAUTHORIZED: 'Unauthorized access',
   SERVER_ERROR: 'Internal server error'
