@@ -12,7 +12,7 @@ Express 5 + Mongoose 8 API, ES modules only (`"type": "module"`). Human overview
 | `src/controllers/` | `appController`, `adminController`, `blogController` |
 | `src/models/` | `User`, `Blog`, `Comment` |
 | `src/middleware/` | `auth`, `errorHandler` (`notFound`, `errorHandler`), `multer`, `rateLimiter` |
-| `src/validators/` | `blogValidator` (`validateBlogInput`, `validateComment`) |
+| `src/validators/` | `blogValidator` (`validateBlogId`, `validateBlogInput`, `validateComment`) |
 | `src/helpers/` | `asyncHandler`, `response` |
 | `src/utils/` | `httpLogger`, `dbLogger`, `imageUrl` |
 | `src/configs/` | `db.js`, `gemini.js` |
@@ -61,7 +61,7 @@ There is no lint or build step for the server. Before finishing a change, run `n
 ### Validation
 - Validators live in `src/validators/` as middleware that respond 400 or call `next()`.
 - Accept only expected types: reject arrays and objects, coerce explicitly, check bounds, then attach parsed values to `req` for the controller. The existing `blogValidator.js` checks presence and length only, so do not copy it as-is.
-- Validate body, query and params before touching the database. Malformed ObjectIds currently become 500s, so validate ids in new endpoints.
+- Validate body, query and params before touching the database. An unvalidated malformed ObjectId becomes a 500, so validate ids in new endpoints (`validateBlogId` checks `req.params.blogId`).
 
 ### Data
 - Models are PascalCase singular files with `timestamps: true`. Declare defaults, enums and indexes in the schema, and add a migration for indexes on existing collections.

@@ -51,11 +51,11 @@ When you add a router or app-level middleware to `server.js`, add it to `src/app
 | File | Covers |
 |------|--------|
 | `healthCheck.test.js` | `GET /` shape and ISO timestamp |
-| `errorHandler.test.js` | 404 shape. Asserts that a malformed blog id returns 500 |
+| `errorHandler.test.js` | 404 shape, and the 500 fallback of `errorHandler` |
 | `auth.test.js` | `auth` middleware: valid, missing, invalid and expired tokens |
 | `adminLogin.test.js` | login success, wrong email, wrong password, inactive user |
 | `adminDashboard.test.js` | dashboard counts, admin blog list including drafts, 401 without a token |
-| `blogCrud.test.js` | `/all`, `/:blogId`, `/delete` (cascades comments), `/publish`, `/unpublish`, 401 on protected routes |
+| `blogCrud.test.js` | `/all`, `/:blogId` (400 for a malformed id), `/delete` (cascades comments), `/publish`, `/unpublish`, 401 on protected routes |
 | `comments.test.js` | add comment (unapproved), public list returns approved only, approve, delete |
 | `blogModel.test.js`, `commentModel.test.js`, `userModel.test.js` | required fields, defaults, password hashing, `comparePassword`, `toJSON` |
 | `blogValidator.test.js` | `validateComment` unit tests |
@@ -74,5 +74,3 @@ When you add a router or app-level middleware to `server.js`, add it to `src/app
 
 - **Untested endpoints.** No tests cover `POST /api/blog/add` (Multer and `validateBlogInput`), `POST /api/blog/generate` (Gemini), `unapprove-comment`, `GET /api/admin/comments` or the rate limiters.
 - **The app used in tests differs from production.** Because `src/app.js` and `server.js` are separate, CORS, `apiLimiter` and logging behaviour are not tested.
-- **One test locks in a defect.** `errorHandler.test.js` asserts the 500 for a malformed id. It will need updating if CastError is mapped to 400.
-- **Noisy output.** CastError stack traces are printed to the console during the run.

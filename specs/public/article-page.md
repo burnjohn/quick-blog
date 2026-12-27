@@ -1,6 +1,6 @@
 # Spec: Article page
-**Spec ID:** SPEC-ART-1   **Status:** As-built (jarvis/T-25, 2026-12-04)
-**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/routes/blogRoutes.js`, `server/src/middleware/auth.js` (`optionalAuth`), `server/src/models/Blog.js` (`views`)
+**Spec ID:** SPEC-ART-1   **Status:** As-built (jarvis/T-42, 2026-12-27)
+**Code:** `client/src/pages/public/BlogDetail/BlogDetail.jsx`, `client/src/hooks/api/queries/useBlog/useBlog.js`, `client/src/components/blog/{BlogHeader,BlogContent,ArticleAside,SocialShare,ReadNext,StoryTile,ArticleNotFound}/**`, `client/src/components/blog/helpers.js` (`buildArticleOutline`, `slugify`, `getRelatedPosts`, `getReadingTime`), `client/src/components/ui/Loader/Loader.jsx`, `client/src/index.css` (`.rich-text`, `.reading-progress`), `server/src/controllers/blogController.js` (`getBlogById`), `server/src/routes/blogRoutes.js`, `server/src/validators/blogValidator.js` (`validateBlogId`), `server/src/middleware/auth.js` (`optionalAuth`), `server/src/models/Blog.js` (`views`)
 
 ## Summary
 `/blog/:id` shows one post as a long-form article: a newspaper header with the view count, the reading time and the byline, the cover image, the rich-text body, and a side rail with an "In this story" contents list and share actions. Below the article come the comments and a "Read next" row of related posts. If a post can't be loaded, the page shows an editorial 404 instead of an endless spinner.
@@ -23,10 +23,13 @@
 ### Server
 | ID | Requirement |
 |----|-------------|
-| AC-ART-01 | WHEN `GET /api/blog/:blogId` is called with the id of an existing blog THE SYSTEM SHALL respond `200 { success:true, blog }`, with `image` turned into an absolute URL (AC-HOME-02), without authentication. |
+| AC-ART-01 | WHEN `GET /api/blog/:blogId` is called with the id of a published blog THE SYSTEM SHALL respond `200 { success:true, blog }`, with `image` turned into an absolute URL (AC-HOME-02), without authentication. |
 | AC-ART-02 | IF no blog has that id THEN THE SYSTEM SHALL respond `404 { success:false, message:'Blog not found' }`. |
 | AC-ART-35 | EVERY Blog SHALL have a `views` count: a non-negative integer, `0` for a new blog and for blogs stored before the field existed. |
-| AC-ART-36 | WHEN `GET /api/blog/:blogId` is called for a published blog without a valid JWT THE SYSTEM SHALL increase `views` by exactly 1 (atomically, no lost increments under concurrent requests) and respond with the new value. WHEN the request carries a valid JWT (any role: a panel user), or the blog is unpublished, THE SYSTEM SHALL respond as in AC-ART-01 and leave `views` unchanged. IF the token is invalid or expired THEN THE SYSTEM SHALL treat the request as having no token (count it, respond `200`). A `404` SHALL change no count. |
+| AC-ART-36 | WHEN `GET /api/blog/:blogId` is called for a published blog without a valid JWT THE SYSTEM SHALL increase `views` by exactly 1 (atomically, no lost increments under concurrent requests) and respond with the new value. WHEN the request carries a valid JWT (any role: a panel user) THE SYSTEM SHALL leave `views` unchanged. IF the token is invalid or expired THEN THE SYSTEM SHALL treat the request as having no token (count it, respond `200`). A `404` SHALL change no count. |
+| AC-ART-38 | IF `GET /api/blog/:blogId` is called for an unpublished blog without a valid JWT (none, invalid or expired) THEN THE SYSTEM SHALL respond exactly as in AC-ART-02, never `401`. |
+| AC-ART-39 | WHEN `GET /api/blog/:blogId` is called for an unpublished blog with a valid JWT (any role) THE SYSTEM SHALL respond `200 { success:true, blog }` as in AC-ART-01 and leave `views` unchanged. |
+| AC-ART-40 | IF `blogId` is not a 24-character hex string THEN THE SYSTEM SHALL respond `400 { success:false, message:'Invalid blog ID' }`, with or without a JWT and without a `stack`. |
 
 ### Data
 | ID | Requirement |
@@ -96,8 +99,8 @@
 ```http
 GET /api/blog/:blogId
 200 { "success": true, "blog": Blog }
-404 { "success": false, "message": "Blog not found" }
-500 { "success": false, "message": "Cast to ObjectId failed for value \"<id>\" ...", "stack"?: "..." }   // malformed id; stack only when NODE_ENV=development
+400 { "success": false, "message": "Invalid blog ID" }   // not a 24-character hex string
+404 { "success": false, "message": "Blog not found" }    // unknown id, or an unpublished blog without a valid JWT
 ```
 `Blog` as in [home-front-page.md](home-front-page.md#contracts).
 
@@ -105,8 +108,9 @@ GET /api/blog/:blogId
 - **Logged-in panel user opens an article:** the client sends the stored token, so the view is not counted and the page shows the current count.
 - **Reader with an expired token in storage:** the view is counted; no 401 and no redirect.
 - **Development mode:** React StrictMode runs the fetch effect twice, so one open adds 2 views under `npm run dev`; production builds add 1.
-- **Malformed id** (e.g. `/blog/notanid`): the server responds `500` with a Mongoose CastError message; the client shows the not-found card with `Details: Cast to ObjectId failed…` and the same text in a toast.
+- **Malformed id** (e.g. `/blog/notanid`): the server responds `400 Invalid blog ID`; the client shows the not-found card with `Details: Invalid blog ID` and the same text in a toast.
 - **Valid but unknown id:** `404 Blog not found`; the not-found card shows `Details: Blog not found`.
+- **Unpublished draft:** a reader gets the same `404 Blog not found` as for an unknown id; a logged-in panel user sees the article. A panel user whose token has expired gets the `404` too.
 - **Article with no `h2`:** no contents box; the rail shows only the share block.
 - **Headings with the same text:** the ids become `section-x`, `section-x-<n>`, and so on.
 - **A heading of only symbols** (slug is empty): the id falls back to `section-<index + 1>`.
@@ -115,8 +119,6 @@ GET /api/blog/:blogId
 
 ## Known gaps
 - **Views are not deduplicated.** Every reload counts, and so do bots and crawlers.
-- **Unpublished drafts are publicly readable.** `getBlogById` doesn't check `isPublished`, so anyone with the URL can read a draft, even though the not-found copy talks about "unpublished".
-- **Malformed ids return a raw 500.** The CastError reaches the global handler, so readers see the internal Mongoose message in `Details:` and in a toast, and in development the response includes a stack trace.
 - **Unsanitized HTML.** The body is rendered with `dangerouslySetInnerHTML` and nothing is sanitized on the client or the server. Editor-authored or AI-generated HTML reaches readers as is, including event-handler attributes such as `<img onerror>`.
 - **Three share buttons do nothing.** `Facebook`, `Twitter` and `Google+` have no handler, and Google+ no longer exists. Only `Copy link` works.
 - **The Loader replaces the whole shell** (no Navbar). Clicking a Read next tile flashes a blank screen with a spinner.
