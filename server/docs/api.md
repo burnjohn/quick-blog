@@ -11,7 +11,7 @@ Every route the server exposes today, read from `src/routes/*.js` and the contro
 | Auth | `Authorization: Bearer <jwt>`. A raw token without the `Bearer ` prefix is also accepted | `src/middleware/auth.js` |
 | Global rate limit | 100 requests per minute per IP on everything under `/api` (`server.js` only; the test app has none) | `src/middleware/rateLimiter.js` (`apiLimiter`) |
 | Success envelope | `{ "success": true, ... }`. Payload keys sit at the top level, not under `data` | controllers |
-| Error envelope | `{ "success": false, "message": "..." }`. Validators add `errors: string[]`. In `NODE_ENV=development` the error handler adds `stack` | `src/middleware/errorHandler.js` |
+| Error envelope | `{ "success": false, "message": "..." }`. `validateBlogInput` and `validateComment` add `errors: string[]`. In `NODE_ENV=development` the error handler adds `stack` | `src/middleware/errorHandler.js` |
 | Image URLs | Every `image` field in a response is absolute (`SERVER_URL` or `protocol://host` + stored path) | `src/utils/imageUrl.js` |
 | IDs | MongoDB ObjectIds as 24-char hex strings. A malformed id gets a 400 on `GET /api/blog/:blogId` and a 500 (CastError) on every other endpoint | see [Known gaps](#known-gaps) |
 

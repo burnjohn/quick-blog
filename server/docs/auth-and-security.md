@@ -110,7 +110,7 @@ Validators in `src/validators/` are Express middleware. They either respond 400 
 | `sendError` | `(res, message = 'Error', statusCode = 400)` | `{ success: false, message }` |
 | `sendData` | `(res, data, count = null)` | `{ success: true, count?, ...data }`, status 200 |
 
-No controller uses these helpers yet; only `tests/response.test.js` exercises them. The blog and admin controllers call `res.status(...).json(...)` directly with inline strings. `src/constants/messages.js` (`SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS`) is not imported anywhere.
+Of these, only `sendError` is used so far, by `validateBlogId`; no controller uses the helpers yet. The blog and admin controllers call `res.status(...).json(...)` directly with inline strings. `src/constants/messages.js` (`SUCCESS_MESSAGES`, `ERROR_MESSAGES`, `HTTP_STATUS`) is imported only by `src/validators/blogValidator.js`.
 
 ## Logging
 
