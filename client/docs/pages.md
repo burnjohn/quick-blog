@@ -134,4 +134,3 @@ Data: `useAdminComments()` (`GET /api/admin/comments`).
 - Related posts come from the context list of published posts; if that list fails to load, "Read next" is empty.
 - The Comments filter lives in component state, while List Blog keeps its filter in the URL.
 - `AddBlog` keeps each field in its own `useState` (it does not use `hooks/utils/useForm`) and logs the form payload with `console.log` on submit.
-- AI drafting: `useBlogGenerator` returns `generatedContent` captured before the request, so the first "Generate with AI" call can return `null` and leave the editor empty. See [data-layer.md](data-layer.md#known-gaps).

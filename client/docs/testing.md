@@ -68,4 +68,3 @@ Colocate the test with the unit: `Component/Component.test.jsx`, `useHook/useHoo
 - `KpiCard.test.jsx` has two empty `it.skip` placeholders.
 - Runs print `Not implemented: navigation to another Document` from jsdom; it does not fail the suite.
 - No tests yet for `FrontCover`, `CategoryDesks`, `EditorsPicks`, `ArchiveList`, `ArticleAside`, `ReadNext`, `ArticleNotFound`, admin `Layout`, `Dashboard`, `ListBlog`, `Comments`, or any `admin/shared` component.
-- `useBlogGenerator.test.js` asserts only that a `content` key exists, so it does not catch the stale-value bug described in [data-layer.md](data-layer.md#known-gaps).

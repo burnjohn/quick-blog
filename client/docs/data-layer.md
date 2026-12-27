@@ -164,7 +164,6 @@ Hooks import `useAppContext` only when they need `axios` from context; prefer th
 ## Known gaps
 
 - **Endpoint drift.** Admin and mutation hooks call inline paths through the context `axios` (`/api/admin/dashboard`, `/api/blog/add`, `/api/blog/delete`, `/api/blog/publish`, `/api/admin/approve-comment`, …) instead of `API_ENDPOINTS` + `api/` wrappers. Meanwhile `blogApi.create/update/delete`, `commentApi.delete/approve` and `adminApi.getStats/getBlogs/getComments` point at paths the server does not define (`server/src/routes/*.js`) and are unused.
-- **`useBlogGenerator` stale value.** `generateContent` returns `generatedContent` from the render in which it was called; `setGeneratedContent` inside `onSuccess` does not update that variable. The first generation returns `content: null` (Add Blog then clears the editor), later ones return the previous draft. The test only checks that a `content` key exists.
 - **Debug logging.** `useCreateBlog` logs the payload and every `FormData` entry with `console.log`; `AddBlog` logs the form too.
 - **Inconsistent query hooks.** `useBlog` and `useComments` re-implement fetching instead of using `useApiQuery`; `useBlogs`, `useApiRequest`, `useForm` and `useDebounce` are not used by any component.
 - **`useApiQuery` refetch closure.** The fetch callback depends on `apiCall`, which callers pass as a new inline function each render, so `refetch` identity changes every render.

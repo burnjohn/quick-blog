@@ -16,20 +16,21 @@ export function useBlogGenerator() {
       return { success: false, message: 'Title required' }
     }
 
+    let parsedContent
     const result = await mutate(
       () => axios.post('/api/blog/generate', { prompt }),
       {
         successMessage: 'Content generated successfully!',
         errorMessage: MESSAGES.ERROR_GENERIC,
         onSuccess: (data) => {
-          const parsedContent = parse(data.content)
+          parsedContent = parse(data.content)
           setGeneratedContent(parsedContent)
         }
       }
     )
 
     if (result.success) {
-      return { success: true, content: generatedContent }
+      return { success: true, content: parsedContent }
     }
 
     return result
