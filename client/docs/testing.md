@@ -41,6 +41,7 @@ Colocate the test with the unit: `Component/Component.test.jsx`, `useHook/useHoo
 | `components/blog/` | `BlogCard`, `BlogHeader`, `BlogList`, `CategoryFilter`, `CategoryTicker`, `Gallery`, `LeadCard`, `helpers.test.js`; older `BlogContent.test.jsx`, `BlogHeader.test.jsx`, `SocialShare.test.jsx` at folder level |
 | `components/comment/` | `CommentForm`, `CommentItem`, `CommentList` (each also has an older folder-level copy) |
 | `components/forms/` | `NewsletterForm`, `SearchBar` |
+| `api/` | `axiosConfig` (401 redirect) |
 | `components/admin/` | `auth/Login` |
 | `context/` | `AppContext` |
 | `hooks/` | Every core hook, `useBlog`, `useBlogs`, `useComments`, `useBlogActions`, `useCommentActions`, `useBlogGenerator` and `useCreateBlog` (folder level), `useForm`, `useDebounce` |
@@ -56,6 +57,7 @@ Colocate the test with the unit: `Component/Component.test.jsx`, `useHook/useHoo
 - **Module boundaries**: component tests mock the module they read from rather than its internals, for example `vi.mock('../../../context/AppContext', () => ({ useAppContext: vi.fn(() => ({ blogs, input: '' })) }))` in `BlogList.test.jsx`; drive other states with `mockReturnValue`.
 - **Hook tests** use `renderHook` and mock collaborators (`useApiMutation`, `useAppContext`, `marked`).
 - **Toasts**: `vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))`.
+- **Navigation**: jsdom ignores `window.location.href = …`; replace it with `vi.stubGlobal('location', { href })`, assert on `window.location.href`, and call `vi.unstubAllGlobals()` in `afterEach`. See `api/axiosConfig.test.js`.
 - **Third-party widgets**: `AddBlog.test.jsx` mocks `quill` with a constructor that exposes `root.innerHTML`.
 - **Pure logic** (`components/blog/helpers.js`) gets table-driven tests with `it.each`.
 - For a new section or page, cover: loading, empty, error (or hidden-on-error), populated, and the main interaction.
@@ -66,6 +68,5 @@ Colocate the test with the unit: `Component/Component.test.jsx`, `useHook/useHoo
 - Duplicate tests: several components have both a colocated test and an older folder-level one (`components/comment/*.test.jsx`, `components/blog/BlogHeader.test.jsx`, `components/layout/Navbar.test.jsx`, `hooks/core/useApiMutation.test.js`). New tests go into the component folder.
 - `vite.config.js` also contains a `test` block (`css: false`, string `setupFiles`) that `vitest.config.js` overrides; the effective values are the ones above.
 - `KpiCard.test.jsx` has two empty `it.skip` placeholders.
-- Runs print `Not implemented: navigation to another Document` from jsdom; it does not fail the suite.
 - No tests yet for `FrontCover`, `CategoryDesks`, `EditorsPicks`, `ArchiveList`, `ArticleAside`, `ReadNext`, `ArticleNotFound`, admin `Layout`, `Dashboard`, `ListBlog`, `Comments`, or any `admin/shared` component.
 - `useBlogGenerator.test.js` asserts only that a `content` key exists, so it does not catch the stale-value bug described in [data-layer.md](data-layer.md#known-gaps).

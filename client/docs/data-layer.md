@@ -17,7 +17,7 @@ component / page
 | `baseURL` | `import.meta.env.VITE_BASE_URL` (`.env`, default `http://localhost:5001`) |
 | `withCredentials` | `true` |
 | Request interceptor | Reads `localStorage.token` and sets `Authorization: <token>` (raw token, no `Bearer` prefix). Sets `Content-Type: application/json` unless the body is `FormData` (the browser sets the multipart boundary) |
-| Response interceptor | On HTTP 401: removes `localStorage.token` and hard-redirects with `window.location.href = '/admin'` |
+| Response interceptor | On HTTP 401 from any request except login (`API_ENDPOINTS.ADMIN_LOGIN`): removes `localStorage.token` and hard-redirects with `window.location.href = '/admin'` |
 
 The same instance is exported as `axios` from `api/index.js` and exposed through `AppContext` (`const { axios } = useAppContext()`).
 
@@ -169,4 +169,4 @@ Hooks import `useAppContext` only when they need `axios` from context; prefer th
 - **Inconsistent query hooks.** `useBlog` and `useComments` re-implement fetching instead of using `useApiQuery`; `useBlogs`, `useApiRequest`, `useForm` and `useDebounce` are not used by any component.
 - **`useApiQuery` refetch closure.** The fetch callback depends on `apiCall`, which callers pass as a new inline function each render, so `refetch` identity changes every render.
 - **Direct API calls from components.** `components/admin/auth/Login/Login.jsx` calls `adminApi` directly, bypassing the hooks layer.
-- **401 handling** does a full page reload to `/admin` and does not clear `token` in React state first.
+- **401 handling** (every request except login) does a full page reload to `/admin` and does not clear `token` in React state first.

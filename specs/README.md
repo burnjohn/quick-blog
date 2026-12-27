@@ -35,6 +35,5 @@ The most severe defects found while writing these specs. Each one is detailed in
 | Article HTML is stored and rendered unsanitized (`dangerouslySetInnerHTML`) | [public/article-page.md](public/article-page.md), [admin/blog-authoring.md](admin/blog-authoring.md) |
 | Malformed ids return `500` with the Mongoose message (and the stack trace in dev) | [public/article-page.md](public/article-page.md) |
 | "AI draft" returns a stale value: the first click clears the editor | [admin/blog-authoring.md](admin/blog-authoring.md) |
-| A failed login triggers the global 401 handler, which reloads the page | [admin/auth.md](admin/auth.md) |
 | Share buttons (except Copy link), footer links and the newsletter are stubs | [public/article-page.md](public/article-page.md), [public/home-front-page.md](public/home-front-page.md), [public/newsletter.md](public/newsletter.md) |
 | Migrations cannot run (`utils/dbLogger.js` is missing) | [`server/docs/data-model.md`](../server/docs/data-model.md) |

@@ -54,7 +54,7 @@ The admin area is protected by a single email/password login that returns a 7-da
 | AC-AUTH-23 | IF login fails THEN THE client SHALL toast the server `message` (for example `Invalid Credentials` or the rate-limit text). IF there is no server message THEN it SHALL toast the transport error message, and only after that fall back to `Login failed. Please check your credentials.` |
 | AC-AUTH-24 | THE client SHALL add the stored token to every axios request as `Authorization: <token>`, without a `Bearer` prefix. |
 | AC-AUTH-25 | THE client SHALL send `Content-Type: application/json` on every request except those whose body is `FormData`. |
-| AC-AUTH-26 | WHEN any API response has status `401` THE client SHALL remove `localStorage.token` and hard-navigate (`window.location.href`) to `/admin`. |
+| AC-AUTH-26 | WHEN any API response other than the login request's has status `401` THE client SHALL remove `localStorage.token` and hard-navigate (`window.location.href`) to `/admin`. IF `POST /api/admin/login` itself responds `401` THEN THE client SHALL NOT navigate, and the Login screen SHALL stay in place with the error toast. |
 | AC-AUTH-27 | WHEN `Logout` is clicked THE client SHALL remove `localStorage.token`, set the context token to `null`, navigate to `/`, and toast `Logout successful!`. |
 
 ### Accessibility & motion
@@ -87,6 +87,7 @@ JWT payload: `{ userId, email, name, role, iat, exp }` (`exp = iat + 7 days`).
 
 ## Edge cases
 - **Logged-in reload:** for the first render `token` is `null`, so the Login screen flashes briefly before the admin layout replaces it.
+- **Failed login:** the page does not reload; the `Invalid Credentials` toast is shown and the typed email and password stay in the form.
 - **Token expires while working:** the next API call returns `401`. The interceptor clears the token and reloads `/admin`, which then shows Login. Any unsaved form input (such as an Add Blog draft) is lost.
 - **Deep link while logged out:** `/admin/comments` shows Login. After login the Comments page renders at the same URL.
 - **Deactivated user (`isActive:false`):** cannot log in (`Invalid Credentials`), but tokens issued before deactivation stay valid until they expire.
@@ -94,11 +95,10 @@ JWT payload: `{ userId, email, name, role, iat, exp }` (`exp = iat + 7 days`).
 
 ## Known gaps
 - **No role-based authorization.** An `author` token can call every admin endpoint; the server never checks `req.user.role`.
-- **A failed login reloads the page.** `Invalid Credentials` comes back as `401`, so the global interceptor sets `window.location.href = '/admin'` and the error toast disappears with the reload.
 - **The login body is not validated.** A missing `password` makes `bcrypt.compare` throw, which returns `500`. A non-string `email` (for example `{"$ne":null}`) is passed straight into `User.findOne`, which allows operator injection (a matching password is still needed).
 - **Token handling is weak.** The token lives in `localStorage` (readable by XSS) for 7 days. Logout does not revoke it, and the client never checks `exp`.
 - **The test app has no rate limiter.** `server/src/app.js` (used by the Supertest suites) does not mount `loginLimiter`, so AC-AUTH-02 is not covered by tests.
-- **The 401 handler applies to every endpoint.** That includes public ones, if any of them ever returns `401`.
+- **The 401 handler applies to every endpoint except login.** That includes public ones, if any of them ever returns `401`.
 
 ## Related specs
 - [shell-and-navigation.md](shell-and-navigation.md): the admin layout rendered after login, including the `Logout` button.
