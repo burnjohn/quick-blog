@@ -72,14 +72,36 @@ describe('Blog view counter', () => {
       expect(await viewsOf(blog._id)).toBe(2)
     })
 
-    it('does not count a read of an unpublished blog', async () => {
-      const blog = await createTestBlog(user, { isPublished: false })
+    it('hides a draft from callers without a valid token, exactly like an unknown id', async () => {
+      const draft = await createTestBlog(user, { isPublished: false })
+      const expired = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: -10 })
 
-      const res = await request(app).get(`/api/blog/${blog._id}`)
+      const unknown = await request(app).get(`/api/blog/${new mongoose.Types.ObjectId()}`)
+      const anonymous = await request(app).get(`/api/blog/${draft._id}`)
+      const bad = await request(app).get(`/api/blog/${draft._id}`).set(authHeader('not-a-jwt'))
+      const old = await request(app).get(`/api/blog/${draft._id}`).set(authHeader(expired))
 
-      expect(res.status).toBe(200)
-      expect(res.body.blog.views).toBe(0)
-      expect(await viewsOf(blog._id)).toBe(0)
+      for (const res of [anonymous, bad, old]) {
+        expect(res.status).toBe(404)
+        expect(res.body).toEqual({ success: false, message: 'Blog not found' })
+        expect(res.body).toEqual(unknown.body)
+      }
+      expect(await viewsOf(draft._id)).toBe(0)
+    })
+
+    it('returns a draft to a logged-in admin or author without counting the read', async () => {
+      const author = await createTestUser({ email: 'author@test.com', role: 'author' })
+      const draft = await createTestBlog(user, { isPublished: false })
+
+      for (const caller of [user, author]) {
+        const res = await request(app)
+          .get(`/api/blog/${draft._id}`)
+          .set(authHeader(generateToken(caller)))
+
+        expect(res.status).toBe(200)
+        expect(res.body.blog).toMatchObject({ _id: draft._id.toString(), isPublished: false, views: 0 })
+      }
+      expect(await viewsOf(draft._id)).toBe(0)
     })
 
     it('returns 404 for an unknown id and counts nothing', async () => {
